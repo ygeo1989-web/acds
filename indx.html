@@ -1,0 +1,2339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>منظومة تحليل المخاطر والنظم بالذكاء الاصطناعي — AI-First Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    html { font-family: 'Cairo', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .font-mono, .tabular-nums { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #0f172a !important; }
+      .bg-slate-900, .bg-slate-950 { background: #fff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen pb-32">
+  <!-- Lock Screen -->
+  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-5 backdrop-blur-sm">
+    <form id="lock-form" class="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center shadow-2xl space-y-4">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-2xl">🛡️</div>
+      <div>
+        <h2 id="lock-title" class="text-lg font-extrabold text-white">قفل الأمان وحوكمة النظم</h2>
+        <p id="lock-desc" class="text-xs text-slate-400 mt-1">أدخل الرمز السري لفتح منظومة المخاطر والذكاء الاصطناعي</p>
+        <p id="lock-hint" class="text-xs font-semibold text-emerald-400 mt-1">الرمز الافتراضي: 1234</p>
+      </div>
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="4" autofocus placeholder="••••"
+        class="font-mono mx-auto block w-44 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center text-2xl tracking-[0.5em] text-white outline-none focus:border-emerald-500" />
+      <p id="lock-err" class="hidden text-xs font-bold text-rose-400"></p>
+      <button type="submit" id="btn-login" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-500">دخول للمنظومة</button>
+    </form>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden no-print fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-2xl max-w-[92vw] text-center"></div>
+
+  <!-- Main App -->
+  <div id="app-shell" class="hidden mx-auto max-w-7xl px-3.5 py-4 sm:px-5 space-y-4">
+    <!-- Compact Mobile-First Header -->
+    <header class="no-print rounded-2xl border border-slate-800 bg-slate-900/95 p-3.5 sm:p-4 shadow-xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 text-lg">🧠</div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <h1 id="main-title" class="text-sm sm:text-lg font-extrabold text-white truncate">منظومة المخاطر والنظم — AI-First</h1>
+              <span class="rounded-full border border-teal-500/30 bg-teal-500/10 px-2 py-0.5 text-[10px] font-bold text-teal-300">Zero Manual Entry</span>
+              <span id="save-status-badge" class="hidden sm:inline-block rounded-full border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-300">💾 محفوظ</span>
+            </div>
+            <p id="sub-title" class="text-[11px] text-slate-400 truncate">تحليل مخاطر شامل + هندسة نظم + استحواذ ذكاء اصطناعي</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0 text-xs">
+          <button type="button" onclick="openScannerModal()" class="rounded-xl border border-teal-500/40 bg-teal-500/10 px-2.5 py-2 font-bold text-teal-300 hover:bg-teal-600 hover:text-white" title="مسح فاتورة AI">📷</button>
+          <button type="button" onclick="toggleVoice()" id="btn-voice-top" class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 font-bold text-amber-300 hover:bg-amber-500 hover:text-slate-950" title="أمر صوتي AI">🎤</button>
+          <button type="button" onclick="toggleMoreMenu()" id="btn-more" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 font-bold text-slate-200 hover:bg-slate-700">☰ <span class="hidden sm:inline" id="more-lbl">أدوات</span></button>
+        </div>
+      </div>
+
+      <!-- Collapsible Tools Drawer (Keeps all features organized without clutter) -->
+      <div id="more-drawer" class="hidden rounded-xl border border-slate-800 bg-slate-950/90 p-3 space-y-3 text-xs">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="toggleViewMode()" id="btn-mode" class="rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 font-bold text-indigo-300">🎛️ الوضع المتقدم</button>
+          <button type="button" onclick="runSmartAudit()" id="btn-agent" class="rounded-xl bg-teal-600 px-3 py-1.5 font-bold text-white">✨ فحص المخاطر والنظام AI</button>
+          <button type="button" onclick="openPitchModal()" id="btn-pitch" class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 font-bold text-amber-300">🏆 ملخص التحكيم والأثر</button>
+          <button type="button" onclick="openMarketingModal()" class="rounded-xl border border-purple-500/40 bg-purple-500/10 px-3 py-1.5 font-bold text-purple-300">📣 التسويق والراكد</button>
+          <button type="button" onclick="toggleLang()" id="btn-lang" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-bold text-slate-200">🌐 EN</button>
+          <button type="button" onclick="loadDemo()" id="btn-demo" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-slate-200">📊 عرض تجريبي</button>
+          <button type="button" onclick="resetBlank()" id="btn-reset" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-rose-300">🗑️ صفحة بيضاء</button>
+          <button type="button" onclick="exportCsv()" id="btn-csv" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-teal-300">📑 Excel</button>
+          <button type="button" onclick="exportJson()" id="btn-export" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-emerald-300">⬇️ JSON</button>
+          <label class="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-blue-300">
+            ⬆️ <span id="btn-import-lbl">استيراد</span>
+            <input type="file" accept="application/json" onchange="importJson(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="window.print()" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-slate-200">🖨️ PDF</button>
+          <button type="button" onclick="toggleSettings()" id="btn-settings" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-slate-200">⚙️ الإعدادات</button>
+          <button type="button" onclick="lockNow()" id="btn-lock" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-amber-300">🔒 قفل</button>
+        </div>
+
+        <form id="settings-panel" onsubmit="saveSettings(event)" class="hidden rounded-xl border border-slate-800 bg-slate-900 p-3 grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+          <div>
+            <label id="lbl-provider" class="mb-1 block text-slate-400">مزود AI:</label>
+            <select id="inp-provider" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+              <option value="hybrid">محرك هجين (Offline + Cloud)</option>
+              <option value="gemini">Google Gemini API</option>
+              <option value="openai">OpenAI / Groq API</option>
+            </select>
+          </div>
+          <div>
+            <label id="lbl-apikey" class="mb-1 block text-slate-400">مفتاح API (اختياري):</label>
+            <input id="inp-apikey" type="password" dir="ltr" placeholder="AIza... / sk-..." class="font-mono w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label id="lbl-pin" class="mb-1 block text-slate-400">الرمز السري PIN (4 أرقام):</label>
+            <input id="inp-new-pin" type="password" maxlength="4" inputmode="numeric" class="font-mono w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" id="btn-save-settings" class="w-full rounded-xl bg-blue-600 px-4 py-2 font-bold text-white">حفظ</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Target Segment Selector -->
+      <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pt-0.5 text-xs">
+        <div id="segment-buttons" class="flex items-center gap-1.5 shrink-0"></div>
+        <span id="ai-badge" class="shrink-0 rounded-full border border-teal-500/30 bg-teal-500/10 px-2.5 py-1 text-[10px] font-bold text-teal-300">🛡️ AI Engine</span>
+      </div>
+      <p id="segment-desc" class="text-[11px] text-slate-400"></p>
+    </header>
+
+    <!-- AI Executive Command & Risk/Systems Dominance Hub -->
+    <section id="ai-hub" class="no-print rounded-2xl border border-teal-500/30 bg-slate-900 p-3.5 sm:p-5 space-y-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="ai-hub-title" class="text-sm sm:text-base font-extrabold text-teal-300">🤖 مركز قيادة الذكاء الاصطناعي للمخاطر والنظم (Zero Manual Forms)</h2>
+          <p id="ai-hub-desc" class="text-[11px] text-slate-400">كل الإضافة والتعديل والقرارات تتم عبر الذكاء الاصطناعي (أمر نصي، صوت، فاتورة، أو قرار ذكي) مع فحص المخاطر وسلامة النظام.</p>
+        </div>
+        <button type="button" onclick="runSmartAudit()" class="rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-500">⚡ تشخيص شامل الآن</button>
+      </div>
+
+      <!-- Live AI Risk & System Integrity Strip -->
+      <div id="global-ai-diagnostics" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+
+      <!-- Quick AI Commands (Execute without typing if tapped) -->
+      <div id="quick-prompts" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <div id="ai-error" class="hidden rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200 flex justify-between items-center gap-2"></div>
+      <div id="ai-loading" class="hidden rounded-xl border border-teal-500/30 bg-slate-950/80 p-3 text-xs text-teal-300">⏳ الذكاء الاصطناعي يقرأ النظام ويحلل المخاطر والضوابط...</div>
+      <div id="agent-report" class="hidden space-y-2.5 rounded-xl border border-teal-500/30 bg-slate-950/80 p-3.5 text-xs"></div>
+      <div id="chat-log" class="hidden space-y-2 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 max-h-72 overflow-y-auto text-xs"></div>
+    </section>
+
+    <!-- Capital, Purchases, Sales & Profit Strip -->
+    <section id="capital-strip" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"></section>
+
+    <!-- Risk, Liquidity & Net Position KPIs -->
+    <section id="kpi-row" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"></section>
+
+    <!-- Mobile-Friendly Horizontal Tabs -->
+    <nav id="tabs-nav" class="no-print flex gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-slate-800 bg-slate-900 p-1.5"></nav>
+
+    <!-- Active Tab Content (Every tab includes: Risk Card + Systems Analysis Strip + AI-Driven Data) -->
+    <main id="tab-content"></main>
+
+    <footer id="footer-text" class="no-print pt-3 text-center text-[11px] text-slate-500">
+      منظومة تحليل المخاطر والنظم بالذكاء الاصطناعي © 2026 — AI-First Mobile Edition
+    </footer>
+  </div>
+
+  <!-- Fixed AI Command Bar (Primary Input Channel — No Manual Forms) -->
+  <div id="copilot-bar" class="hidden no-print fixed bottom-0 left-0 right-0 z-40 border-t border-teal-500/50 bg-slate-900/95 px-3 py-2.5 backdrop-blur-md">
+    <form onsubmit="handleCopilotSubmit(event)" class="mx-auto flex max-w-7xl items-center gap-2">
+      <button type="button" onclick="toggleVoice()" id="btn-voice" class="h-11 w-11 shrink-0 rounded-xl bg-amber-500 text-slate-950 font-extrabold hover:bg-amber-400" title="أمر صوتي">🎤</button>
+      <button type="button" onclick="openScannerModal()" class="h-11 w-11 shrink-0 rounded-xl border border-teal-500/40 bg-teal-500/15 text-teal-300 font-bold hover:bg-teal-600 hover:text-white" title="مسح فاتورة">📷</button>
+      <input id="copilot-input" type="text"
+        placeholder='أمر ذكي: "راس المال 6000" أو "سجل شراء لبن 800" أو "سجل عميل كريم 01055667788 دين 50" أو "قسط لمحمود 60 على 3"...'
+        class="h-11 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-teal-500 focus:outline-none" />
+      <button type="submit" id="btn-send" class="h-11 shrink-0 rounded-xl bg-emerald-600 px-4 text-xs sm:text-sm font-bold text-white hover:bg-emerald-500">تنفيذ AI</button>
+    </form>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="modal-backdrop" onclick="if(event.target===this)closeModal()" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3.5 backdrop-blur-sm">
+    <div id="modal-box" class="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[88vh] overflow-y-auto"></div>
+  </div>
+
+  <script>
+    const DATA_KEY = "credit_discipline_app_data_v3_2_ai_risk";
+    const SEGMENT_KEY = "credit_discipline_segment_v3_1";
+    const PIN_KEY = "app_pin";
+    const AI_PROVIDER_KEY = "ai_provider";
+    const AI_KEY_STORAGE = "ai_api_key";
+
+    const SEGMENT_CONFIG = {
+      retail: {
+        arLabel: "🏪 تجار التجزئة",
+        enLabel: "🏪 Retail",
+        arDesc: "واجهة المحل: مخاطر رأس المال والمشتريات، العملاء والائتمان، الأقساط المرنة، البضاعة والمبيعات، ليه وعليه فلوس، مستشار البضاعة، المحاسبة والضغط، والحوكمة.",
+        enDesc: "Retail mode: Capital & purchases risk, customers, flexible installments, stock & sales, receivables/payables, advisor, stress testing & governance.",
+        tabs: ["capital", "customers", "installments", "inventory", "obligations", "advisor", "accounting", "privacy"]
+      },
+      warehouse: {
+        arLabel: "🏭 تجار المخازن",
+        enLabel: "🏭 Warehouse",
+        arDesc: "واجهة المخزن والجملة: مخاطر رأس المال والتوريد، المخازن والوحدات، ليه وعليه فلوس، العملاء، الجمعيات، مستشار البضاعة، المحاسبة والضغط، والحوكمة.",
+        enDesc: "Warehouse mode: Capital & supply risk, stock & units, receivables/payables, customers, associations, advisor, stress testing & governance.",
+        tabs: ["capital", "inventory", "obligations", "customers", "associations", "advisor", "accounting", "privacy"]
+      },
+      installments: {
+        arLabel: "📅 أنشطة الأقساط",
+        enLabel: "📅 Installments",
+        arDesc: "واجهة الأقساط: مخاطر التدفقات، الأقساط المرنة، العملاء والائتمان، المخازن، ليه وعليه فلوس، الجمعيات، المحاسبة والضغط، والحوكمة.",
+        enDesc: "Installments mode: Cashflow risk, flexible installments, customers, stock, receivables/payables, associations, stress testing & governance.",
+        tabs: ["capital", "installments", "customers", "inventory", "obligations", "associations", "accounting", "privacy"]
+      },
+      all: {
+        arLabel: "🌐 الكل (شامل)",
+        enLabel: "🌐 All (Full)",
+        arDesc: "عرض شامل لجميع وحدات إدارة المخاطر وتحليل النظم والذكاء الاصطناعي في مكان واحد.",
+        enDesc: "Full view across all risk, systems analysis, and AI modules.",
+        tabs: ["capital", "customers", "installments", "associations", "inventory", "obligations", "accounting", "advisor", "privacy"]
+      }
+    };
+
+    let lang = "ar";
+    let viewMode = "pro";
+    let segment = localStorage.getItem(SEGMENT_KEY) || "retail";
+    if (!SEGMENT_CONFIG[segment]) segment = "retail";
+    let activeTab = "capital";
+    let maskPhones = false;
+    let seasonMult = 1.0;
+    let delayStressPct = 20;
+    let custSearch = "";
+    let custFilter = "all";
+    let invSearch = "";
+    let invFilter = "all";
+    let chatHistory = [];
+    let currentPrompts = [];
+    let lastAlerts = [];
+    let recognition = null;
+    let listening = false;
+    let idleTimer = null;
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const todayStr = () => new Date().toISOString().split("T")[0];
+    const daysAgoStr = (d) => new Date(Date.now() - d * 86400000).toISOString().split("T")[0];
+    const daysFromNowStr = (d) => new Date(Date.now() + d * 86400000).toISOString().split("T")[0];
+    const nowTime = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    function toggleMoreMenu() {
+      document.getElementById("more-drawer").classList.toggle("hidden");
+    }
+
+    function getAllowedTabsForCurrentView() {
+      const segTabs = SEGMENT_CONFIG[segment]?.tabs || SEGMENT_CONFIG.all.tabs;
+      if (viewMode === "simple") {
+        const simpleAllowed = ["capital", "customers", "installments", "inventory", "obligations", "accounting"];
+        return segTabs.filter((t) => simpleAllowed.includes(t));
+      }
+      return segTabs;
+    }
+
+    function setSegment(newSeg) {
+      if (!SEGMENT_CONFIG[newSeg]) return;
+      segment = newSeg;
+      try { localStorage.setItem(SEGMENT_KEY, segment); } catch {}
+      const allowed = getAllowedTabsForCurrentView();
+      if (!allowed.includes(activeTab)) activeTab = allowed[0] || "capital";
+      renderAll();
+      notify(lang === "ar" ? `تم التبديل إلى: ${SEGMENT_CONFIG[segment].arLabel}` : `Switched to: ${SEGMENT_CONFIG[segment].enLabel}`, "info");
+    }
+
+    function computeDaysLeft(c) {
+      const g = c.graceDays || 10;
+      if (c.debt <= 0) return g;
+      if (!c.debtStartDate) return c.daysLeft ?? g;
+      const diff = Math.max(0, Math.floor((new Date(todayStr() + "T00:00:00Z") - new Date(c.debtStartDate + "T00:00:00Z")) / 86400000));
+      return Math.max(0, g - diff);
+    }
+
+    function computeCreditScore(c) {
+      let score = 85;
+      if (c.frozen) score -= 45;
+      const ratio = c.limit > 0 ? c.debt / c.limit : 0;
+      if (ratio > 1) score -= 35;
+      else if (ratio >= 0.7) score -= 18;
+      else if (ratio === 0) score += 10;
+      const dl = computeDaysLeft(c);
+      if (c.debt > 0 && dl <= 0) score -= 25;
+      else if (c.debt > 0 && dl <= 3) score -= 12;
+      return Math.max(5, Math.min(100, Math.round(score)));
+    }
+
+    function explainCustomerRisk(c) {
+      const reasons = [];
+      const ratio = c.limit > 0 ? Math.round((c.debt / c.limit) * 100) : 0;
+      if (c.frozen) reasons.push(lang === "ar" ? "الحساب مجمد حالياً" : "Account frozen");
+      if (ratio > 100) reasons.push(lang === "ar" ? `تجاوز السقف (${ratio}%)` : `Over limit (${ratio}%)`);
+      else if (ratio >= 70) reasons.push(lang === "ar" ? `استهلاك مرتفع للسقف (${ratio}%)` : `High limit usage (${ratio}%)`);
+      if (c.debt > 0 && c.daysLeft <= 0) reasons.push(lang === "ar" ? "انتهت مهلة السداد" : "Grace period expired");
+      else if (c.debt > 0 && c.daysLeft <= 3) reasons.push(lang === "ar" ? `متبقي ${c.daysLeft} أيام فقط للمهلة` : `${c.daysLeft} grace days left`);
+      if (reasons.length === 0) reasons.push(lang === "ar" ? "ملتزم ضمن السقف والمهلة" : "Within limit & grace");
+      return reasons.join(" • ");
+    }
+
+    function recalcCustomers(list) {
+      return (list || []).map((c) => {
+        const dl = computeDaysLeft(c);
+        const score = computeCreditScore(c);
+        let status = "green";
+        if (c.frozen || c.debt > c.limit || (c.debt > 0 && dl <= 0)) status = "red";
+        else if (c.debt >= c.limit * 0.7 || (c.debt > 0 && dl <= 3)) status = "yellow";
+        const updated = { ...c, graceDays: c.graceDays || 10, daysLeft: dl, creditScore: score, status };
+        updated.riskReason = explainCustomerRisk(updated);
+        return updated;
+      });
+    }
+
+    function makeDemoData() {
+      // purchasesLog sum = 2700 + 650 = 3350 for strict data integrity
+      return {
+        baseCapital: 5000,
+        totalPurchases: 3350,
+        totalSales: 3180,
+        purchasesLog: [
+          { id: "pur1", date: daysAgoStr(3), supplier: "شركة الفتح للتوريدات", itemName: "جبنة رومي", qty: 15, unitCost: 180, total: 2700, paymentType: "credit", source: "AI Command" },
+          { id: "pur2", date: daysAgoStr(1), supplier: "مخازن النور", itemName: "زيت عافية 750 مل", qty: 10, unitCost: 65, total: 650, paymentType: "cash", source: "AI Vision" }
+        ],
+        customers: recalcCustomers([
+          { phone: "01011223344", name: "محمود حسن", debt: 45, limit: 100, graceDays: 10, debtStartDate: daysAgoStr(2), frozen: false },
+          { phone: "01233445566", name: "أحمد إبراهيم", debt: 75, limit: 100, graceDays: 10, debtStartDate: daysAgoStr(7), frozen: false },
+          { phone: "01599887766", name: "خالد سعيد", debt: 110, limit: 100, graceDays: 10, debtStartDate: daysAgoStr(12), frozen: true },
+          { phone: "01144556677", name: "سارة محمود", debt: 0, limit: 150, graceDays: 10, frozen: false }
+        ]),
+        inventory: [
+          { id: 1, name: "جبنة رومي", unit: "كرتونة", qty: 15, buy: 180, sell: 220, wholesale: 205, deliveryStatus: "delivered", expiry: daysFromNowStr(90), salesCount: 14 },
+          { id: 2, name: "زيت عافية 750 مل", unit: "كرتونة", qty: 3, buy: 65, sell: 75, wholesale: 70, deliveryStatus: "delivered", expiry: daysFromNowStr(10), salesCount: 22 },
+          { id: 3, name: "مكرونة الملكة 400ج", unit: "شيكارة", qty: 6, buy: 18, sell: 22, wholesale: 20, deliveryStatus: "pending", expiry: daysFromNowStr(45), salesCount: 1 }
+        ],
+        installments: [
+          { id: "ins1", customerPhone: "01233445566", customerName: "أحمد إبراهيم", title: "توريد بضاعة أسبوعي", totalAmount: 90, installmentAmount: 30, totalCount: 3, paidCount: 1, nextDueDate: daysFromNowStr(2), status: "active" },
+          { id: "ins2", customerPhone: "01599887766", customerName: "خالد سعيد", title: "تسوية رصيد قديم", totalAmount: 100, installmentAmount: 25, totalCount: 4, paidCount: 1, nextDueDate: daysAgoStr(2), status: "overdue" }
+        ],
+        associations: [
+          { id: "gam1", name: "جمعية تجار المنطقة", role: "member", shareAmount: 200, totalTurns: 6, currentTurn: 3, myTurn: 4, nextDate: daysFromNowStr(5), status: "active" },
+          { id: "gam2", name: "جمعية دعم رأس المال", role: "organizer", shareAmount: 150, totalTurns: 5, currentTurn: 2, myTurn: 1, nextDate: daysFromNowStr(12), status: "active" }
+        ],
+        obligations: [
+          { id: "ob1", party: "شركة الفتح للتوريدات", category: "supplier", title: "فاتورة توريد زيت وجبن", amount: 320, dueDate: daysFromNowStr(4), paid: false },
+          { id: "ob2", party: "إيجار المحل والمخزن", category: "expense", title: "إيجار الشهر الحالي", amount: 250, dueDate: daysFromNowStr(8), paid: false }
+        ],
+        requests: [{ name: "شاي العروسة ناعم", count: 3 }, { name: "مسحوق أريال أوتوماتيك", count: 2 }],
+        transactions: [
+          { id: "d1", timestamp: "10:15", type: "cash_sale", title: "بيع كاش: زيت عافية 750 مل", amount: 75, actor: "ai", stage: "Command → Risk OK → Ledger" },
+          { id: "d2", timestamp: "11:30", type: "payment", title: "سداد جزء من المديونية — محمود حسن", amount: 55, actor: "ai", customerPhone: "01011223344", stage: "Command → Credit Recalc → Ledger" },
+          { id: "d3", timestamp: "12:10", type: "credit_sale", title: "بيع آجل (1) جبنة رومي — أحمد إبراهيم", amount: 75, actor: "ai", customerPhone: "01233445566", stage: "Command → Limit Gate → Ledger" }
+        ],
+        emergencyWallet: 142.5,
+        realizedProfit: 1250
+      };
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(DATA_KEY);
+        if (!raw) return makeDemoData();
+        const p = JSON.parse(raw);
+        return {
+          baseCapital: Number(p.baseCapital) || 0,
+          totalPurchases: Number(p.totalPurchases) || 0,
+          totalSales: Number(p.totalSales) || 0,
+          purchasesLog: p.purchasesLog || [],
+          customers: recalcCustomers(p.customers),
+          inventory: (p.inventory || []).map((i) => ({
+            unit: "قطعة",
+            wholesale: i.sell,
+            deliveryStatus: "delivered",
+            ...i
+          })),
+          installments: p.installments || [],
+          associations: p.associations || [],
+          obligations: p.obligations || [],
+          requests: p.requests || [],
+          transactions: p.transactions || [],
+          emergencyWallet: Number(p.emergencyWallet) || 0,
+          realizedProfit: Number(p.realizedProfit) || 0
+        };
+      } catch { return makeDemoData(); }
+    }
+
+    let data = loadData();
+
+    function saveData() {
+      data.customers = recalcCustomers(data.customers);
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify(data));
+        const sb = document.getElementById("save-status-badge");
+        if (sb) sb.textContent = lang === "ar" ? `💾 محفوظ (${nowTime()})` : `💾 Saved (${nowTime()})`;
+      } catch {}
+      renderAll();
+    }
+
+    function notify(msg, type = "info") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `no-print fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-2xl max-w-[92vw] text-center ${
+        type === "error" ? "border-rose-500/50 bg-rose-950 text-rose-200" :
+        type === "success" ? "border-emerald-500/50 bg-emerald-950 text-emerald-200" :
+        "border-slate-700 bg-slate-900 text-slate-200"
+      }`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      if (!document.getElementById("app-shell").classList.contains("hidden")) {
+        idleTimer = setTimeout(() => {
+          lockNow();
+          notify(lang === "ar" ? "تم قفل النظام تلقائياً لحماية البيانات" : "Auto-locked for security");
+        }, 10 * 60 * 1000);
+      }
+    }
+    ["click", "keydown", "mousemove", "touchstart"].forEach((evt) => document.addEventListener(evt, resetIdleTimer));
+
+    document.getElementById("lock-form").onsubmit = (e) => {
+      e.preventDefault();
+      const savedPin = localStorage.getItem(PIN_KEY) || "1234";
+      const val = document.getElementById("pin-input").value.trim();
+      if (val === savedPin) {
+        document.getElementById("lock-screen").classList.add("hidden");
+        document.getElementById("app-shell").classList.remove("hidden");
+        document.getElementById("copilot-bar").classList.remove("hidden");
+        document.getElementById("lock-err").classList.add("hidden");
+        resetIdleTimer();
+        renderAll();
+      } else {
+        const err = document.getElementById("lock-err");
+        err.textContent = lang === "ar" ? "الرمز السري غير صحيح!" : "Incorrect PIN!";
+        err.classList.remove("hidden");
+        document.getElementById("pin-input").value = "";
+      }
+    };
+
+    function lockNow() {
+      clearTimeout(idleTimer);
+      document.getElementById("pin-input").value = "";
+      document.getElementById("lock-screen").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("copilot-bar").classList.add("hidden");
+    }
+
+    function toggleLang() {
+      lang = lang === "ar" ? "en" : "ar";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      renderAll();
+    }
+
+    function toggleViewMode() {
+      viewMode = viewMode === "pro" ? "simple" : "pro";
+      const allowed = getAllowedTabsForCurrentView();
+      if (!allowed.includes(activeTab)) activeTab = allowed[0] || "capital";
+      renderAll();
+    }
+
+    function toggleSettings() {
+      document.getElementById("inp-provider").value = localStorage.getItem(AI_PROVIDER_KEY) || "hybrid";
+      document.getElementById("inp-apikey").value = localStorage.getItem(AI_KEY_STORAGE) || "";
+      document.getElementById("inp-new-pin").value = localStorage.getItem(PIN_KEY) || "1234";
+      document.getElementById("settings-panel").classList.toggle("hidden");
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      const np = document.getElementById("inp-new-pin").value.replace(/\D/g, "");
+      if (np && np.length !== 4) return notify(lang === "ar" ? "الرمز يجب أن يكون 4 أرقام" : "PIN must be 4 digits", "error");
+      if (np.length === 4) localStorage.setItem(PIN_KEY, np);
+      localStorage.setItem(AI_PROVIDER_KEY, document.getElementById("inp-provider").value);
+      localStorage.setItem(AI_KEY_STORAGE, document.getElementById("inp-apikey").value.trim());
+      document.getElementById("settings-panel").classList.add("hidden");
+      renderAll();
+      notify(lang === "ar" ? "تم حفظ إعدادات النظام والذكاء الاصطناعي" : "Settings saved", "success");
+    }
+
+    function loadDemo() {
+      data = makeDemoData();
+      saveData();
+      notify(lang === "ar" ? "تم تحميل بيانات العرض التجريبي المتطابقة" : "Demo data loaded", "success");
+    }
+
+    function resetBlank() {
+      if (!confirm(lang === "ar" ? "⚠️ تحذير حوكمة: مسح جميع البيانات والبدء بصفحة بيضاء؟" : "Clear all data?")) return;
+      data = { baseCapital: 0, totalPurchases: 0, totalSales: 0, purchasesLog: [], customers: [], inventory: [], installments: [], associations: [], obligations: [], requests: [], transactions: [], emergencyWallet: 0, realizedProfit: 0 };
+      saveData();
+      notify(lang === "ar" ? "تم تصفير البيانات بأمان" : "Reset complete");
+    }
+
+    function exportJson() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ segment, ...data }, null, 2)], { type: "application/json" }));
+      a.download = `ai-risk-system-${segment}-${todayStr()}.json`;
+      a.click();
+      notify(lang === "ar" ? "تم تصدير النسخة الاحتياطية (JSON)" : "JSON exported", "success");
+    }
+
+    function exportCsv() {
+      const bom = "\uFEFF";
+      const rows = [
+        ["النوع", "الاسم / البيان", "التفاصيل / المخاطر", "المبلغ", "المرجع / التاريخ", "الحالة"],
+        ["رأس المال", "رأس المال الأساسي", "إجمالي المشتريات: " + data.totalPurchases, data.baseCapital, "المبيعات: " + data.totalSales, "الربح: " + data.realizedProfit],
+        ...data.purchasesLog.map((p) => ["مشتريات", `${p.itemName} (${p.supplier})`, `${p.qty} × ${p.unitCost} (${p.source || "AI"})`, p.total, p.date, p.paymentType]),
+        ...data.customers.map((c) => ["عميل", c.name, `${c.phone} | ${c.riskReason || ""}`, c.debt, `سقف ${c.limit} | جدارة ${c.creditScore}`, c.status]),
+        ...data.inventory.map((i) => ["مخزون", `${i.name} (${i.unit || "قطعة"})`, `كمية ${i.qty} | توريد ${i.deliveryStatus}`, i.buy, i.expiry, invStatus(i)]),
+        ...data.installments.map((ins) => ["قسط", `${ins.customerName} - ${ins.title}`, `${ins.paidCount}/${ins.totalCount}`, ins.installmentAmount, ins.nextDueDate, ins.status]),
+        ...data.associations.map((g) => ["جمعية", g.name, `دور ${g.currentTurn}/${g.totalTurns} (دوري ${g.myTurn})`, g.shareAmount, g.nextDate, g.status]),
+        ...data.obligations.map((o) => ["التزام", `${o.party} - ${o.title}`, o.category, o.amount, o.dueDate, o.paid ? "مدفوع" : "مستحق"]),
+        ...data.transactions.map((t) => ["تدقيق نظام", t.title, t.stage || "AI Pipeline", t.amount, t.timestamp, t.actor])
+      ];
+      const csv = bom + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `ai-risk-audit-${segment}-${todayStr()}.csv`;
+      a.click();
+      notify(lang === "ar" ? "تم تصدير تقرير المخاطر والتدقيق (CSV)" : "CSV exported", "success");
+    }
+
+    function importJson(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const p = JSON.parse(String(r.result || "{}"));
+          if (p.segment && SEGMENT_CONFIG[p.segment]) segment = p.segment;
+          data = {
+            baseCapital: Number(p.baseCapital) || 0,
+            totalPurchases: Number(p.totalPurchases) || 0,
+            totalSales: Number(p.totalSales) || 0,
+            purchasesLog: p.purchasesLog || [],
+            customers: recalcCustomers(p.customers),
+            inventory: p.inventory || [],
+            installments: p.installments || [],
+            associations: p.associations || [],
+            obligations: p.obligations || [],
+            requests: p.requests || [],
+            transactions: p.transactions || [],
+            emergencyWallet: Number(p.emergencyWallet) || 0,
+            realizedProfit: Number(p.realizedProfit) || 0
+          };
+          saveData();
+          notify(lang === "ar" ? "تم استيراد البيانات وفحص سلامتها" : "Imported & validated", "success");
+        } catch { notify(lang === "ar" ? "ملف غير صالح" : "Invalid JSON", "error"); }
+      };
+      r.readAsText(file);
+    }
+
+    function invStatus(item) {
+      if (item.expiry) {
+        const diff = (new Date(item.expiry + "T00:00:00Z") - Date.now()) / 86400000;
+        if (!Number.isNaN(diff) && diff <= 14) return "expired";
+      }
+      if (item.qty <= 3 && item.qty > 0) return "low";
+      if (item.salesCount <= 2 && item.qty > 0) return "slow";
+      return "active";
+    }
+
+    function maskPhone(ph) {
+      return (!maskPhones || ph.length < 6) ? ph : ph.slice(0, 3) + "****" + ph.slice(-3);
+    }
+
+    function showModal(html) {
+      document.getElementById("modal-box").innerHTML = html;
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+    }
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.add("hidden");
+    }
+
+    function computeCapitalMetrics() {
+      const baseCapital = Math.round((Number(data.baseCapital) || 0) * 10) / 10;
+      const purchases = Math.round((Number(data.totalPurchases) || 0) * 10) / 10;
+      const sales = Math.round((Number(data.totalSales) || 0) * 10) / 10;
+      const profit = Math.round((Number(data.realizedProfit) || 0) * 10) / 10;
+      const returnCapital = Math.round((baseCapital + sales + profit) * 10) / 10;
+      return { baseCapital, returnCapital, purchases, sales, profit };
+    }
+
+    function computeFinancialPosition() {
+      const customerDebt = data.customers.reduce((s, c) => s + c.debt, 0);
+      const pendingInstallments = data.installments.reduce((s, ins) => s + Math.max(0, (ins.totalCount - ins.paidCount) * ins.installmentAmount), 0);
+      const receivables = Math.round((customerDebt + pendingInstallments) * 10) / 10;
+
+      const unpaidObligations = data.obligations.filter((o) => !o.paid).reduce((s, o) => s + o.amount, 0);
+      const activeAssocOutflow = data.associations.filter((g) => g.status === "active" && g.currentTurn !== g.myTurn).reduce((s, g) => s + g.shareAmount, 0);
+      const payables = Math.round((unpaidObligations + activeAssocOutflow) * 10) / 10;
+
+      const stockValue = Math.round(data.inventory.reduce((s, i) => s + i.buy * i.qty, 0) * 10) / 10;
+      const netPosition = Math.round((receivables + data.emergencyWallet - payables) * 10) / 10;
+
+      // Concentration risk: highest single customer share of receivables
+      const maxCustDebt = data.customers.reduce((m, c) => Math.max(m, c.debt), 0);
+      const concentrationPct = receivables > 0 ? Math.round((maxCustDebt / receivables) * 100) : 0;
+
+      // Liquidity coverage ratio against payables
+      const liquidCover = receivables + data.emergencyWallet;
+      const coverageRatio = payables > 0 ? Math.round((liquidCover / payables) * 100) : 100;
+
+      return { customerDebt, pendingInstallments, receivables, unpaidObligations, activeAssocOutflow, payables, stockValue, netPosition, concentrationPct, coverageRatio };
+    }
+
+    function computeSystemIntegrity() {
+      const logSum = Math.round(data.purchasesLog.reduce((s, p) => s + (Number(p.total) || 0), 0) * 10) / 10;
+      const cap = computeCapitalMetrics();
+      const purDiff = Math.abs(cap.purchases - logSum);
+      const isConsistent = purDiff < 0.5 || data.purchasesLog.length === 0;
+      const aiTxCount = data.transactions.filter((t) => t.actor === "ai").length;
+      return {
+        isConsistent,
+        logSum,
+        purDiff,
+        aiSharePct: data.transactions.length ? Math.round((aiTxCount / data.transactions.length) * 100) : 100
+      };
+    }
+
+    function getSectionRiskAndSystem(tabId) {
+      const cur = lang === "ar" ? "ج.م" : "EGP";
+      const cap = computeCapitalMetrics();
+      const pos = computeFinancialPosition();
+      const sys = computeSystemIntegrity();
+
+      if (tabId === "capital") {
+        const ratio = cap.baseCapital > 0 ? Math.round((cap.purchases / cap.baseCapital) * 100) : 0;
+        const level = ratio > 85 ? "HIGH" : ratio > 55 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "مخاطر رأس المال واستنزاف الشراء" : "Capital & Purchase Depletion Risk",
+          riskDetail: lang === "ar"
+            ? `المشتريات (${cap.purchases} ${cur}) تمثل ${ratio}% من رأس المال الأساسي (${cap.baseCapital} ${cur}). راقب سرعة تحول المخزون لكاش.`
+            : `Purchases (${cap.purchases} ${cur}) are ${ratio}% of base capital (${cap.baseCapital} ${cur}).`,
+          sysDetail: lang === "ar"
+            ? `ضابط سلامة المشتريات: تطابق الفواتير (${sys.logSum} ${cur}) مع الإجمالي ${sys.isConsistent ? "سليم ✓" : `فارق ${sys.purDiff} ${cur} (موصى بتشغيل مزامنة AI)`}.`
+            : `Purchase ledger integrity: ${sys.isConsistent ? "Synced ✓" : `Delta ${sys.purDiff}`}.`,
+          aiActionLabel: !sys.isConsistent ? (lang === "ar" ? "مزامنة الفواتير AI" : "Sync Log AI") : (lang === "ar" ? "تحليل رأس المال AI" : "Analyze Capital AI"),
+          aiActionFn: !sys.isConsistent ? "syncPurchasesWithLog()" : "sendCopilot('ارشدني لمصلحتي ومستحقاتي اليوم')"
+        };
+      }
+      if (tabId === "customers") {
+        const redCount = data.customers.filter((c) => c.status === "red").length;
+        const level = redCount > 0 || pos.concentrationPct >= 50 ? "HIGH" : pos.concentrationPct >= 30 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "مخاطر التعثر الائتماني وتركّز الديون" : "Credit Default & Concentration Risk",
+          riskDetail: lang === "ar"
+            ? `عملاء خطر أحمر: ${redCount} • أعلى عميل يستحوذ على ${pos.concentrationPct}% من المستحقات. استخدم الجدولة المرنة لحفظ الزبون الجيد.`
+            : `High-risk clients: ${redCount} • Top concentration: ${pos.concentrationPct}%.`,
+          sysDetail: lang === "ar"
+            ? `ضابط الائتمان: تقييم آلي للجدارة + فحص السقف والمهلة قبل أي مديونية جديدة مع توثيق مصدر كل حركة.`
+            : `Credit gate: Automated score, limit & grace validation on every credit move.`,
+          aiActionLabel: lang === "ar" ? "فحص متأخرات AI" : "AI Risk Scan",
+          aiActionFn: "sendCopilot('مين متأخر أو خطر وايه الحل المرن')"
+        };
+      }
+      if (tabId === "installments") {
+        const overdueCount = data.installments.filter((i) => i.paidCount < i.totalCount && i.nextDueDate <= todayStr()).length;
+        const level = overdueCount > 0 ? "HIGH" : data.installments.length > 0 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "مخاطر انتظام الأقساط والتدفق النقدي" : "Installment Cashflow Risk",
+          riskDetail: lang === "ar"
+            ? `أقساط مستحقة/متأخرة الآن: ${overdueCount} من أصل ${data.installments.length} خطط • إجمالي المتبقي ${pos.pendingInstallments} ${cur}.`
+            : `Due/overdue plans: ${overdueCount}/${data.installments.length} • Remaining: ${pos.pendingInstallments} ${cur}.`,
+          sysDetail: lang === "ar"
+            ? `ضابط الجدولة: ربط كل قسط بالعميل وتحديث موعد الاستحقاق تلقائياً عند التحصيل أو الترحيل المرن.`
+            : `Schedule control: Linked to customer ledger with automated due-date progression.`,
+          aiActionLabel: lang === "ar" ? "خطة تحصيل AI" : "AI Collection",
+          aiActionFn: "runSmartAudit()"
+        };
+      }
+      if (tabId === "associations") {
+        const activeCount = data.associations.filter((g) => g.status === "active").length;
+        const level = pos.activeAssocOutflow > data.emergencyWallet ? "HIGH" : activeCount > 0 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "مخاطر التزامات الجمعيات والسيولة" : "Association Commitment Risk",
+          riskDetail: lang === "ar"
+            ? `التزامات أسهم نشطة: ${pos.activeAssocOutflow} ${cur} مقابل محفظة طوارئ ${data.emergencyWallet} ${cur}.`
+            : `Active share outflow: ${pos.activeAssocOutflow} ${cur} vs wallet ${data.emergencyWallet} ${cur}.`,
+          sysDetail: lang === "ar"
+            ? `ضابط القبض الذكي: عند قبض الدور يُوجّه 25% تلقائياً لمحفظة الطوارئ لتقليل صدمات السيولة.`
+            : `Smart payout rule: 25% auto-allocated to emergency reserve on payout.`,
+          aiActionLabel: lang === "ar" ? "تحليل الجمعيات AI" : "AI Pool Check",
+          aiActionFn: "sendCopilot('لخص الوضع المالي (ليه وعليه)')"
+        };
+      }
+      if (tabId === "inventory") {
+        const badStock = data.inventory.filter((i) => invStatus(i) !== "active").length;
+        const pendingDeliv = data.inventory.filter((i) => i.deliveryStatus === "pending").length;
+        const level = badStock >= 2 || pendingDeliv > 0 ? "HIGH" : badStock === 1 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "مخاطر الصلاحية والركود والتوريد" : "Expiry, Slow-Mover & Supply Risk",
+          riskDetail: lang === "ar"
+            ? `أصناف تحتاج تدخل (راكد/ناقص/صلاحية): ${badStock} • توريد معلّق: ${pendingDeliv} • قيمة المخزون ${pos.stockValue} ${cur}.`
+            : `Items needing action: ${badStock} • Pending delivery: ${pendingDeliv}.`,
+          sysDetail: lang === "ar"
+            ? `ضابط المخزون: أي أمر شراء أو فاتورة ممسوحة يحدّث الكمية والتكلفة ويسجل في سجل التدقيق.`
+            : `Stock control: Every AI purchase command or invoice scan updates stock & audit log.`,
+          aiActionLabel: lang === "ar" ? "تصريف الراكد AI" : "AI Stock Promo",
+          aiActionFn: "openMarketingModal()"
+        };
+      }
+      if (tabId === "obligations") {
+        const level = pos.coverageRatio < 80 ? "HIGH" : pos.coverageRatio < 110 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "مخاطر تغطية الالتزامات (السيولة)" : "Payables Liquidity Coverage Risk",
+          riskDetail: lang === "ar"
+            ? `نسبة تغطية المستحقات والمحفظة للالتزامات: ${pos.coverageRatio}% • صافي الموقف: ${pos.netPosition} ${cur}.`
+            : `Liquidity coverage ratio: ${pos.coverageRatio}% • Net position: ${pos.netPosition} ${cur}.`,
+          sysDetail: lang === "ar"
+            ? `ضابط الموازنة: دمج الديون والأقساط كأصول مستحقة مقابل الموردين والمصروفات والجمعيات كالتزامات.`
+            : `Balance engine: Receivables + wallet vs payables + active pool commitments.`,
+          aiActionLabel: lang === "ar" ? "أولوية السداد AI" : "AI Pay Priority",
+          aiActionFn: "sendCopilot('ارشدني لمصلحتي ومستحقاتي اليوم')"
+        };
+      }
+      if (tabId === "accounting") {
+        const level = delayStressPct >= 40 ? "HIGH" : delayStressPct >= 20 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "اختبار إجهاد المحفظة والسيناريوهات" : "Portfolio Stress Testing Risk",
+          riskDetail: lang === "ar"
+            ? `اختبار ضغط بتأخر سداد ${delayStressPct}% ومعامل موسم ${seasonMult}x لقياس مرونة الأرباح والتحصيل.`
+            : `Stress test at ${delayStressPct}% payment delay and ${seasonMult}x seasonality.`,
+          sysDetail: lang === "ar"
+            ? `ضابط النظم: فصل المحاكاة الافتراضية عن البيانات الحقيقية حتى لا تتأثر السجلات أثناء التجربة.`
+            : `System isolation: Simulations never mutate live ledger records.`,
+          aiActionLabel: lang === "ar" ? "تشخيص الإجهاد AI" : "AI Stress Audit",
+          aiActionFn: "runSmartAudit()"
+        };
+      }
+      if (tabId === "advisor") {
+        const level = data.requests.length > 0 ? "MEDIUM" : "LOW";
+        return {
+          riskBadge: level,
+          riskTitle: lang === "ar" ? "مخاطر الفرص الضائعة وتكدس الأصناف" : "Missed Demand & Deadstock Risk",
+          riskDetail: lang === "ar"
+            ? `طلبات عملاء غير متوفرة مسجلة: ${data.requests.length} — تحويلها لشراء ذكي يرفع المبيعات ويقلل الركود.`
+            : `Missed customer requests: ${data.requests.length} — convert into smart restocks.`,
+          sysDetail: lang === "ar"
+            ? `ضابط الذكاء التجاري: ربط سلوك المبيعات والطلبات الناقصة بتوصيات تسعير وتصريف عملية.`
+            : `Commercial AI rule: Links turnover & missed demand to pricing/promo actions.`,
+          aiActionLabel: lang === "ar" ? "حملة ترويج AI" : "AI Campaign",
+          aiActionFn: "openMarketingModal()"
+        };
+      }
+      return {
+        riskBadge: maskPhones ? "LOW" : "MEDIUM",
+        riskTitle: lang === "ar" ? "مخاطر خصوصية البيانات والحوكمة" : "Data Privacy & Governance Risk",
+        riskDetail: lang === "ar"
+          ? `إخفاء أرقام الهواتف: ${maskPhones ? "مفعل ✓" : "غير مفعل"} • قفل تلقائي بعد 10 دقائق خمول مفعل ✓.`
+          : `Phone masking: ${maskPhones ? "ON" : "OFF"} • 10-min auto-lock active.`,
+        sysDetail: lang === "ar"
+          ? `معمارية Offline-First: البيانات مخزنة محلياً مع دعم التصدير والاستيراد والطباعة والتدقيق.`
+          : `Offline-First architecture with PIN lock, export/import, and audit log.`,
+        aiActionLabel: lang === "ar" ? "تصدير التدقيق" : "Export Audit",
+        aiActionFn: "exportJson()"
+      };
+    }
+
+    function renderRiskAndSystemBanner(tabId) {
+      const info = getSectionRiskAndSystem(tabId);
+      const badgeCls = info.riskBadge === "HIGH"
+        ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+        : info.riskBadge === "MEDIUM"
+          ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+          : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+      const lbl = info.riskBadge === "HIGH"
+        ? (lang === "ar" ? "🔴 مخاطر مرتفعة" : "🔴 HIGH RISK")
+        : info.riskBadge === "MEDIUM"
+          ? (lang === "ar" ? "🟡 مخاطر متوسطة" : "🟡 MEDIUM RISK")
+          : (lang === "ar" ? "🟢 مخاطر منخفضة" : "🟢 LOW RISK");
+
+      return `
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-3.5 sm:p-4 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${badgeCls}">${lbl}</span>
+              <strong class="text-sm text-white">${esc(info.riskTitle)}</strong>
+            </div>
+            <button type="button" onclick="${info.aiActionFn}" class="rounded-xl bg-teal-600/20 border border-teal-500/40 px-3 py-1.5 font-bold text-teal-300 hover:bg-teal-600 hover:text-white">🤖 ${esc(info.aiActionLabel)}</button>
+          </div>
+          <p class="text-slate-300 leading-relaxed">${esc(info.riskDetail)}</p>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-[11px] text-indigo-300">
+            🧩 <strong>${lang === "ar" ? "تحليل النظم والضوابط:" : "Systems & Controls:"}</strong> ${esc(info.sysDetail)}
+          </div>
+        </div>
+      `;
+    }
+
+    function syncPurchasesWithLog() {
+      const sum = Math.round(data.purchasesLog.reduce((s, p) => s + (Number(p.total) || 0), 0) * 10) / 10;
+      data.totalPurchases = sum;
+      data.transactions.unshift({
+        id: String(Date.now()),
+        timestamp: nowTime(),
+        type: "system_sync",
+        title: lang === "ar" ? "مزامنة إجمالي المشتريات مع سجل الفواتير" : "Synced total purchases with invoice log",
+        amount: sum,
+        actor: "ai",
+        stage: "System Integrity Check → Ledger Sync"
+      });
+      saveData();
+      notify(lang === "ar" ? `تمت مزامنة المشتريات (${sum}) مع السجل` : "Purchases synced", "success");
+    }
+
+    function recordPurchaseEntry({ supplier = "مورد عام", itemName, qty = 1, unitCost = 0, totalAmount = null, paymentType = "cash", actor = "ai", source = "AI Command" }) {
+      const cleanQty = Math.max(1, parseInt(qty) || 1);
+      const computedTotal = totalAmount !== null && !Number.isNaN(Number(totalAmount))
+        ? Math.max(0, parseFloat(totalAmount) || 0)
+        : Math.max(0, (parseFloat(unitCost) || 0) * cleanQty);
+      const cleanUnitCost = cleanQty > 0 ? Math.round((computedTotal / cleanQty) * 100) / 100 : 0;
+      const cleanName = (itemName || (lang === "ar" ? "بضاعة مشتراة" : "Purchased Goods")).trim();
+
+      data.totalPurchases = Math.round((data.totalPurchases + computedTotal) * 10) / 10;
+      data.purchasesLog.unshift({
+        id: "pur_" + Date.now(),
+        date: todayStr(),
+        supplier: supplier.trim() || "مورد عام",
+        itemName: cleanName,
+        qty: cleanQty,
+        unitCost: cleanUnitCost,
+        total: computedTotal,
+        paymentType,
+        source
+      });
+
+      const ex = data.inventory.find((i) => i.name.toLowerCase() === cleanName.toLowerCase());
+      if (ex) {
+        ex.qty += cleanQty;
+        if (cleanUnitCost > 0) ex.buy = cleanUnitCost;
+        if (ex.sell < ex.buy) ex.sell = Math.round(ex.buy * 1.2);
+        if (ex.wholesale < ex.buy) ex.wholesale = Math.round(ex.buy * 1.12);
+      } else {
+        const nextId = data.inventory.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+        const estSell = cleanUnitCost > 0 ? Math.round(cleanUnitCost * 1.2) : 20;
+        const estWholesale = cleanUnitCost > 0 ? Math.round(cleanUnitCost * 1.12) : 18;
+        data.inventory.unshift({
+          id: nextId,
+          name: cleanName,
+          unit: "قطعة",
+          qty: cleanQty,
+          buy: cleanUnitCost,
+          sell: estSell,
+          wholesale: estWholesale,
+          deliveryStatus: "delivered",
+          expiry: daysFromNowStr(180),
+          salesCount: 0
+        });
+      }
+
+      if (paymentType === "credit" && computedTotal > 0) {
+        data.obligations.unshift({
+          id: "ob_" + Date.now(),
+          party: supplier.trim() || "مورد بضاعة",
+          category: "supplier",
+          title: `فاتورة شراء آجل: ${cleanName} (${cleanQty})`,
+          amount: computedTotal,
+          dueDate: daysFromNowStr(7),
+          paid: false
+        });
+      }
+
+      data.transactions.unshift({
+        id: String(Date.now()),
+        timestamp: nowTime(),
+        type: "purchase",
+        title: (lang === "ar" ? `شراء (${cleanQty}) ${cleanName} — ${paymentType === "credit" ? "آجل" : "نقدي"}` : `Purchase (${cleanQty}) ${cleanName}`) + ` (${supplier})`,
+        amount: computedTotal,
+        actor,
+        stage: `${source} → Risk & Stock Check → Ledger`
+      });
+
+      saveData();
+      return { cleanName, cleanQty, computedTotal };
+    }
+
+    function buildMerchantGuidance() {
+      const cur = lang === "ar" ? "ج.م" : "EGP";
+      const pos = computeFinancialPosition();
+      const cap = computeCapitalMetrics();
+      const sys = computeSystemIntegrity();
+      const tips = [];
+
+      if (!sys.isConsistent) {
+        tips.push({
+          priority: "high",
+          title: lang === "ar" ? "تنبيه سلامة نظام (عدم تطابق المشتريات)" : "System Integrity Alert",
+          text: lang === "ar"
+            ? `إجمالي المشتريات (${cap.purchases} ${cur}) يختلف عن مجموع الفواتير (${sys.logSum} ${cur}). نفّذ مزامنة AI لضمان دقة السجلات.`
+            : `Total purchases (${cap.purchases}) differ from invoice log (${sys.logSum}). Run AI sync.`,
+          actionLabel: lang === "ar" ? "مزامنة AI" : "Sync AI",
+          actionFn: "syncPurchasesWithLog()"
+        });
+      }
+
+      if (pos.payables > pos.receivables + data.emergencyWallet) {
+        tips.push({
+          priority: "high",
+          title: lang === "ar" ? "مخاطر فجوة سيولة الالتزامات" : "Payables Liquidity Gap Risk",
+          text: lang === "ar"
+            ? `عليك التزامات (${pos.payables} ${cur}) أكبر من السيولة والمستحقات (${pos.receivables + data.emergencyWallet} ${cur}). ركّز على الكاش وتحصيل الأقساط.`
+            : `Payables (${pos.payables}) exceed receivables + wallet. Prioritize cash & collections.`,
+          actionLabel: lang === "ar" ? "الالتزامات" : "Payables",
+          actionFn: "activeTab='obligations';renderAll()"
+        });
+      }
+
+      const riskyCustomers = data.customers.filter((c) => c.status === "red" || c.status === "yellow");
+      if (riskyCustomers.length > 0) {
+        const top = riskyCustomers[0];
+        tips.push({
+          priority: "high",
+          title: lang === "ar" ? "مخاطر ائتمانية + حفظ الزبون" : "Credit Risk & Retention",
+          text: lang === "ar"
+            ? `العميل "${top.name}" (${top.debt}/${top.limit} ${cur} • جدارة ${top.creditScore}/100): ${top.riskReason}. يُنصح بجدولة أو تحصيل مرن.`
+            : `Customer "${top.name}" (${top.debt}/${top.limit}, score ${top.creditScore}): ${top.riskReason}.`,
+          actionLabel: lang === "ar" ? "ملف العميل" : "Profile",
+          actionFn: `openCustomerStatement('${esc(top.phone)}')`
+        });
+      }
+
+      const myTurnAssoc = data.associations.find((g) => g.status === "active" && g.currentTurn === g.myTurn);
+      if (myTurnAssoc) {
+        const payout = myTurnAssoc.shareAmount * myTurnAssoc.totalTurns;
+        tips.push({
+          priority: "good",
+          title: lang === "ar" ? "فرصة دعم السيولة من الجمعية" : "Association Liquidity Boost",
+          text: lang === "ar"
+            ? `دور قبضك في "${myTurnAssoc.name}" بقيمة ${payout} ${cur}! وجّه جزءاً لسداد الالتزامات وتعزيز محفظة الطوارئ.`
+            : `Payout turn in "${myTurnAssoc.name}" (${payout} ${cur})! Strengthen reserve & payables.`,
+          actionLabel: lang === "ar" ? "الجمعيات" : "Pools",
+          actionFn: "activeTab='associations';renderAll()"
+        });
+      }
+
+      if (tips.length === 0) {
+        tips.push({
+          priority: "good",
+          title: lang === "ar" ? "مؤشرات المخاطر والنظام مستقرة" : "Risk & System Healthy",
+          text: lang === "ar"
+            ? `رأس المال العائد ${cap.returnCapital} ${cur} وصافي الموقف ${pos.netPosition} ${cur}. استمر في مراقبة الضغط الموسمي وتحصيل المستحقات.`
+            : `Return capital ${cap.returnCapital} ${cur} and net position ${pos.netPosition} ${cur}.`,
+          actionLabel: lang === "ar" ? "اختبار الضغط" : "Stress Test",
+          actionFn: "activeTab='accounting';renderAll()"
+        });
+      }
+      return tips;
+    }
+
+    function openPitchModal() {
+      const pos = computeFinancialPosition();
+      const cap = computeCapitalMetrics();
+      const sys = computeSystemIntegrity();
+      showModal(`
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-amber-400">🏆 ${lang === "ar" ? "ملخص التحكيم — تحليل المخاطر والنظم بالـ AI" : "Judge Brief — AI Risk & Systems"}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="text-slate-400">${lang === "ar" ? "تغطية الالتزامات" : "Payables Coverage"}</div>
+              <div class="font-mono text-xl font-extrabold text-emerald-400 mt-1">${pos.coverageRatio}%</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="text-slate-400">${lang === "ar" ? "سلامة السجلات" : "Data Integrity"}</div>
+              <div class="font-mono text-xl font-extrabold text-teal-400 mt-1">${sys.isConsistent ? "100%" : "Alert"}</div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-1.5 text-slate-300">
+            <div class="font-bold text-teal-300">1. ${lang === "ar" ? "استحواذ الذكاء الاصطناعي بدون إدخال يدوي:" : "AI-First Zero Manual Entry:"}</div>
+            <p>${lang === "ar" ? "كل العمليات (رأس مال، مشتريات، عملاء، أقساط، جمعيات، التزامات، مخزون) تُنفّذ بالأوامر النصية أو الصوت أو الفواتير أو قرارات AI." : "All actions run via AI text, voice, invoice vision, or smart action buttons."}</p>
+            <div class="font-bold text-teal-300 pt-1">2. ${lang === "ar" ? "مخاطر ونظم في كل قسم:" : "Risk & Systems in Every Module:"}</div>
+            <p>${lang === "ar" ? `رأس المال العائد (${cap.returnCapital}) وصافي الموقف (${pos.netPosition}) مرتبطان بتقييم المخاطر وضوابط التدقيق في كل شاشة.` : `Return capital (${cap.returnCapital}) and net position (${pos.netPosition}) tie to risk & audit controls everywhere.`}</p>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="loadDemo(); closeModal();" class="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white">${lang === "ar" ? "تجهيز بيانات العرض" : "Load Demo Data"}</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openMarketingModal() {
+      const cur = lang === "ar" ? "ج.م" : "EGP";
+      const slowItems = data.inventory.filter((i) => invStatus(i) === "slow" || invStatus(i) === "expired");
+      const loyalCustomers = data.customers.filter((c) => c.creditScore >= 80 && !c.frozen);
+      const topReq = [...data.requests].sort((a, b) => b.count - a.count);
+
+      const promoText = slowItems.length > 0
+        ? (lang === "ar"
+            ? `🌟 عرض خاص لعملائنا المميزين!\nاحصل على "${slowItems[0].name}" بسعر عرض ${Math.round((slowItems[0].buy + slowItems[0].sell) / 2)} ${cur} بدلاً من ${slowItems[0].sell} ${cur} لتسريع دوران المخزون وحماية رأس المال.`
+            : `🌟 Special Offer! "${slowItems[0].name}" at ${Math.round((slowItems[0].buy + slowItems[0].sell) / 2)} ${cur} instead of ${slowItems[0].sell} ${cur}.`)
+        : (lang === "ar"
+            ? `🌟 شكر وتقدير لعملائنا الملتزمين!\nتشكيلة جديدة وصلت الآن بأسعار خاصة لعملاء السداد المنتظم.`
+            : `🌟 Thank you to our loyal customers! New stock deals available.`);
+
+      showModal(`
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-purple-400">📣 ${lang === "ar" ? "الذكاء التسويقي وتقليل مخاطر الركود" : "AI Marketing & Deadstock Risk"}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400">✕</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-2">
+            <div class="font-bold text-teal-300">${lang === "ar" ? "1. رسالة ترويجية مولّدة بالـ AI لتصريف الراكد:" : "1. AI Promo Draft for Slow Stock:"}</div>
+            <textarea id="mkt-msg" rows="4" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-white">${esc(promoText)}</textarea>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">${lang === "ar" ? `عملاء عالي الجدارة: ${loyalCustomers.length}` : `High-score clients: ${loyalCustomers.length}`}</span>
+              <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('mkt-msg').value); notify('${lang === "ar" ? "تم نسخ العرض" : "Copied"}','success')" class="rounded-lg bg-purple-600 px-3 py-1.5 font-bold text-white">${lang === "ar" ? "نسخ" : "Copy"}</button>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-1.5">
+            <div class="font-bold text-amber-300">${lang === "ar" ? "2. طلبات عملاء غير متوفرة (فرص شراء ذكية):" : "2. Missed Demand Signals:"}</div>
+            ${topReq.length ? topReq.map((r) => `<div class="flex justify-between text-slate-300"><span>• ${esc(r.name)}</span><span class="font-mono text-amber-400">×${r.count}</span></div>`).join("") : `<p class="text-slate-500">${lang === "ar" ? "لا توجد طلبات مسجلة" : "No missed requests"}</p>`}
+          </div>
+        </div>
+      `);
+    }
+
+    function openCustomerStatement(phone) {
+      const c = data.customers.find((x) => x.phone === phone);
+      if (!c) return;
+      const cur = lang === "ar" ? "ج.م" : "EGP";
+      const txs = data.transactions.filter((t) => t.customerPhone === phone || t.title.includes(c.name));
+      const suggestedLimit = c.creditScore >= 85 ? Math.round(c.limit * 1.25) : c.creditScore < 50 ? Math.max(20, Math.round(c.limit * 0.7)) : c.limit;
+
+      showModal(`
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-emerald-400">📄 ${lang === "ar" ? "تحليل مخاطر العميل — " : "Customer Risk Profile — "}${esc(c.name)}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400">✕</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-3 gap-2 font-mono">
+            <div class="rounded-xl bg-slate-950 p-2.5 border border-slate-800"><span class="text-slate-400 block font-sans">الرصيد</span><strong class="text-rose-400 text-sm">${c.debt} ${cur}</strong></div>
+            <div class="rounded-xl bg-slate-950 p-2.5 border border-slate-800"><span class="text-slate-400 block font-sans">الجدارة</span><strong class="text-teal-400 text-sm">${c.creditScore}/100</strong></div>
+            <div class="rounded-xl bg-slate-950 p-2.5 border border-slate-800"><span class="text-slate-400 block font-sans">سقف AI</span><strong class="text-blue-400 text-sm">${suggestedLimit} ${cur}</strong></div>
+          </div>
+          <div class="rounded-xl border border-amber-500/30 bg-amber-950/20 p-2.5 text-amber-200">
+            ⚠️ <strong>${lang === "ar" ? "سبب تقييم المخاطر:" : "Risk Factors:"}</strong> ${esc(c.riskReason || "")}
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${c.debt > 0 ? `<button type="button" onclick="convertDebtToInstallments('${esc(c.phone)}', 3)" class="rounded-lg bg-teal-600 px-3 py-1.5 font-bold text-white">📅 ${lang === "ar" ? "جدولة 3 أقساط مرنة" : "3-Plan AI"}</button>` : ""}
+            ${suggestedLimit !== c.limit ? `<button type="button" onclick="updateCustomerLimit('${esc(c.phone)}', ${suggestedLimit})" class="rounded-lg bg-blue-600 px-3 py-1.5 font-bold text-white">💡 ${lang === "ar" ? `تطبيق سقف ${suggestedLimit}` : `Set Limit ${suggestedLimit}`}</button>` : ""}
+            <button type="button" onclick="openWaModal('${esc(c.phone)}')" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white">💬 ${lang === "ar" ? "رسالة واتساب" : "WhatsApp"}</button>
+          </div>
+          <div class="space-y-1.5 max-h-36 overflow-y-auto">
+            <div class="font-bold text-slate-400">${lang === "ar" ? "سجل التدقيق المرتبط:" : "Audit Log:"}</div>
+            ${txs.length ? txs.map((t) => `<div class="flex justify-between rounded-lg bg-slate-950 px-3 py-2 border border-slate-800"><span>[${esc(t.timestamp)}] ${esc(t.title)}</span><strong class="font-mono text-emerald-400">${t.amount}</strong></div>`).join("") : `<p class="text-slate-500">${lang === "ar" ? "لا توجد حركات مسجلة" : "No transactions"}</p>`}
+          </div>
+        </div>
+      `);
+    }
+
+    function convertDebtToInstallments(phone, count = 3) {
+      const c = data.customers.find((x) => x.phone === phone);
+      if (!c || c.debt <= 0) return;
+      const amt = Math.round((c.debt / count) * 100) / 100;
+      data.installments.unshift({
+        id: "ins_" + Date.now(),
+        customerPhone: c.phone,
+        customerName: c.name,
+        title: lang === "ar" ? "جدولة رصيد بقرار AI لحفظ الزبون" : "AI Retention Schedule",
+        totalAmount: c.debt,
+        installmentAmount: amt,
+        totalCount: count,
+        paidCount: 0,
+        nextDueDate: daysFromNowStr(7),
+        status: "active"
+      });
+      c.debt = 0;
+      c.debtStartDate = undefined;
+      c.frozen = false;
+      data.transactions.unshift({
+        id: String(Date.now()),
+        timestamp: nowTime(),
+        type: "installment_plan",
+        title: (lang === "ar" ? `جدولة أقساط (${count}) بقرار AI — ` : `AI Installments (${count}) — `) + c.name,
+        amount: amt * count,
+        actor: "ai",
+        customerPhone: phone,
+        stage: "AI Risk Mitigation → Installment Plan → Ledger"
+      });
+      closeModal();
+      saveData();
+      notify(lang === "ar" ? "تم تحويل الرصيد لأقساط مرنة وفك التجميد" : "Converted to flexible installments", "success");
+    }
+
+    function updateCustomerLimit(phone, newLimit) {
+      const c = data.customers.find((x) => x.phone === phone);
+      if (c) {
+        c.limit = newLimit;
+        data.transactions.unshift({
+          id: String(Date.now()),
+          timestamp: nowTime(),
+          type: "limit_update",
+          title: (lang === "ar" ? `تعديل سقف ائتماني (${newLimit}) بقرار AI — ` : `AI limit update (${newLimit}) — `) + c.name,
+          amount: newLimit,
+          actor: "ai",
+          customerPhone: phone,
+          stage: "AI Risk Score → Limit Adjustment"
+        });
+        saveData();
+        closeModal();
+        notify(lang === "ar" ? "تم تحديث السقف الائتماني" : "Limit updated", "success");
+      }
+    }
+
+    function moneyAction(phone, amount, type, actor = "ai") {
+      if (amount <= 0) return;
+      const c = data.customers.find((x) => x.phone === phone);
+      if (!c) return;
+      if (type === "pay") {
+        if (amount >= c.debt) {
+          data.emergencyWallet = Math.round((data.emergencyWallet + (amount - c.debt)) * 100) / 100;
+          data.realizedProfit = Math.round((data.realizedProfit + c.debt * 0.15) * 100) / 100;
+          c.debt = 0; c.debtStartDate = undefined; c.frozen = false;
+        } else {
+          data.realizedProfit = Math.round((data.realizedProfit + amount * 0.15) * 100) / 100;
+          c.debt = Math.round((c.debt - amount) * 100) / 100;
+        }
+        data.transactions.unshift({
+          id: String(Date.now()),
+          timestamp: nowTime(),
+          type: "payment",
+          title: (lang === "ar" ? "سداد — " : "Payment — ") + c.name,
+          amount,
+          actor,
+          customerPhone: phone,
+          stage: "AI Action → Debt & Risk Recalc → Ledger"
+        });
+      } else {
+        c.debt = Math.round((c.debt + amount) * 100) / 100;
+        c.debtStartDate = c.debtStartDate || todayStr();
+        data.transactions.unshift({
+          id: String(Date.now()),
+          timestamp: nowTime(),
+          type: "debt_added",
+          title: (lang === "ar" ? "إضافة دين — " : "Add debt — ") + c.name,
+          amount,
+          actor,
+          customerPhone: phone,
+          stage: "AI Action → Credit Exposure Check → Ledger"
+        });
+      }
+      saveData();
+    }
+
+    function openCustomPay(phone, type) {
+      const c = data.customers.find((x) => x.phone === phone);
+      if (!c) return;
+      const suggested = type === "pay" ? Math.min(c.debt || 25, 25) : 25;
+      showModal(`
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-teal-400">🤖 ${type === "pay" ? (lang === "ar" ? "تنفيذ سداد ذكي" : "AI Payment") : (lang === "ar" ? "إضافة مديونية ذكية" : "AI Add Debt")} — ${esc(c.name)}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400">✕</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-400">${lang === "ar" ? "اختر قيمة سريعة أو اطلبها عبر أمر نصي/صوتي للذكاء الاصطناعي:" : "Pick a quick amount or run via AI command:"}</p>
+          <div class="grid grid-cols-3 gap-2 font-mono">
+            ${[15, 25, 50].map((v) => `<button type="button" onclick="moneyAction('${esc(phone)}', ${v}, '${type}', 'ai'); closeModal();" class="rounded-xl bg-slate-800 hover:bg-emerald-600 py-2.5 font-bold text-white">${v}</button>`).join("")}
+          </div>
+          <button type="button" onclick="closeModal(); document.getElementById('copilot-input').value='${type === "pay" ? "سدد " + c.name + " " + suggested : "سجل عميل " + c.name + " " + c.phone + " دين " + suggested}'; document.getElementById('copilot-input').focus();" class="w-full rounded-xl border border-teal-500/40 bg-teal-500/10 py-2 font-bold text-teal-300">
+            ✍️ ${lang === "ar" ? "تحويل لشريط الأوامر الذكي لتحديد مبلغ آخر" : "Send to AI Command Bar"}
+          </button>
+        </div>
+      `);
+    }
+
+    function openWaAlert(idx) {
+      const a = lastAlerts[idx];
+      if (a) openWaModal(a.phone, a.whatsappDraft || "");
+    }
+
+    function buildSmartWaMessage(c) {
+      if (lang === "ar") {
+        return `مرحباً بالأستاذ/ة ${c.name}،\nنعتز بتعاملنا الدائم معكم ونود تذكيركم بلطف بكشف حسابكم الحالي:\n• الرصيد المستحق: ${c.debt} ج.م (من سقف ${c.limit} ج.م)\n• الأيام المتبقية في المهلة: ${c.daysLeft} يوم\nكما يسعدنا دائماً ترتيب سداد ميسّر يناسبكم. شاكرين لكم حسن تعاونكم.`;
+      }
+      return `Hello ${c.name},\nWe value your partnership! Friendly statement reminder:\n• Balance due: ${c.debt} EGP (Limit: ${c.limit} EGP)\n• Grace days left: ${c.daysLeft} days\nFlexible installment options are available upon request.`;
+    }
+
+    function openWaModal(phone, draftText) {
+      const c = data.customers.find((x) => x.phone === phone) || { phone, name: phone, debt: 0, limit: 100, daysLeft: 0 };
+      const msg = draftText || buildSmartWaMessage(c);
+      const cleanPh = c.phone.replace(/\D/g, "");
+      const intlPh = c.phone.startsWith("0") ? "2" + cleanPh : cleanPh;
+      showModal(`
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-teal-400">💬 ${lang === "ar" ? "رسالة واتساب ودية — " : "Friendly WhatsApp — "}${esc(c.name)}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400">✕</button>
+        </div>
+        <textarea id="wa-txt" rows="5" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-white">${esc(msg)}</textarea>
+        <div class="flex flex-wrap justify-between gap-2 text-xs">
+          <button type="button" onclick="draftWaAi('${esc(phone)}')" class="rounded-xl border border-teal-500/40 bg-teal-600/20 px-3 py-2 font-bold text-teal-300">✨ ${lang === "ar" ? "صياغة AI" : "AI Draft"}</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('wa-txt').value); notify('${lang === "ar" ? "تم النسخ" : "Copied"}','success')" class="rounded-xl bg-slate-800 px-3 py-2 font-semibold">${lang === "ar" ? "نسخ" : "Copy"}</button>
+            <button type="button" onclick="window.open('https://wa.me/${intlPh}?text='+encodeURIComponent(document.getElementById('wa-txt').value),'_blank')" class="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white">${lang === "ar" ? "فتح واتساب" : "WhatsApp"}</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function draftWaAi(phone) {
+      const c = data.customers.find((x) => x.phone === phone);
+      if (!c) return;
+      const apiKey = localStorage.getItem(AI_KEY_STORAGE) || "";
+      const provider = localStorage.getItem(AI_PROVIDER_KEY) || "hybrid";
+      if (!apiKey || provider === "hybrid") {
+        document.getElementById("wa-txt").value = buildSmartWaMessage(c);
+        return notify(lang === "ar" ? "تمت الصياغة عبر المحرك الذكي" : "Drafted by AI Engine", "success");
+      }
+      try {
+        const prompt = `Write a warm, customer-retaining short ${lang === "ar" ? "Arabic" : "English"} WhatsApp payment reminder for customer ${c.name} who owes ${c.debt} EGP with ${c.daysLeft} days left, offering flexible installments if needed.`;
+        const reply = await callDirectLlm(prompt);
+        if (reply) document.getElementById("wa-txt").value = reply;
+      } catch {
+        document.getElementById("wa-txt").value = buildSmartWaMessage(c);
+      }
+    }
+
+    function toggleFreeze(phone, force) {
+      const c = data.customers.find((x) => x.phone === phone);
+      if (c) {
+        c.frozen = force !== undefined ? force : !c.frozen;
+        data.transactions.unshift({
+          id: String(Date.now()),
+          timestamp: nowTime(),
+          type: "freeze_toggle",
+          title: (c.frozen ? (lang === "ar" ? "تجميد ائتماني بقرار AI — " : "AI Freeze — ") : (lang === "ar" ? "فك تجميد بقرار AI — " : "AI Unfreeze — ")) + c.name,
+          amount: c.debt,
+          actor: "ai",
+          customerPhone: phone,
+          stage: "AI Risk Control → Account Status"
+        });
+        saveData();
+      }
+    }
+
+    function deleteCustomer(phone) {
+      if (!confirm(lang === "ar" ? "حذف هذا العميل من السجل؟" : "Delete customer?")) return;
+      data.customers = data.customers.filter((c) => c.phone !== phone);
+      saveData();
+    }
+
+    function toggleDeliveryStatus(id) {
+      const it = data.inventory.find((i) => i.id === id);
+      if (!it) return;
+      it.deliveryStatus = it.deliveryStatus === "pending" ? "delivered" : "pending";
+      data.transactions.unshift({
+        id: String(Date.now()),
+        timestamp: nowTime(),
+        type: "delivery_toggle",
+        title: (lang === "ar" ? `تحديث حالة توريد (${it.deliveryStatus}) — ` : `Delivery status (${it.deliveryStatus}) — `) + it.name,
+        amount: it.qty,
+        actor: "ai",
+        stage: "AI Supply Control → Inventory"
+      });
+      saveData();
+    }
+
+    function sellCash(id, qty = 1, useWholesale = false, actor = "ai") {
+      const it = data.inventory.find((i) => i.id === id);
+      if (!it || it.qty < qty) return;
+      const unitPrice = useWholesale ? (it.wholesale || it.sell) : it.sell;
+      const totalSale = Math.round(unitPrice * qty * 100) / 100;
+      it.qty -= qty; it.salesCount += qty;
+      data.totalSales = Math.round((data.totalSales + totalSale) * 10) / 10;
+      data.realizedProfit = Math.round((data.realizedProfit + Math.max(0, unitPrice - it.buy) * qty) * 100) / 100;
+      data.transactions.unshift({
+        id: String(Date.now()),
+        timestamp: nowTime(),
+        type: "cash_sale",
+        title: (lang === "ar" ? `بيع كاش ${useWholesale ? "(جملة)" : ""} (${qty} ${it.unit || ""}): ` : `Cash (${qty}): `) + it.name,
+        amount: totalSale,
+        actor,
+        stage: "AI POS → Stock & Profit Update → Ledger"
+      });
+      saveData();
+    }
+
+    function sellCost(id) {
+      const it = data.inventory.find((i) => i.id === id);
+      if (!it || it.qty < 1) return;
+      it.qty -= 1; it.salesCount += 1;
+      data.totalSales = Math.round((data.totalSales + it.buy) * 10) / 10;
+      data.transactions.unshift({
+        id: String(Date.now()),
+        timestamp: nowTime(),
+        type: "cost_recycling",
+        title: (lang === "ar" ? "تصريف بسعر التكلفة لتقليل مخاطر الركود: " : "Cost liquidation: ") + it.name,
+        amount: it.buy,
+        actor: "ai",
+        stage: "AI Deadstock Mitigation → Capital Recovery"
+      });
+      saveData();
+    }
+
+    function deleteItem(id) {
+      if (!confirm(lang === "ar" ? "حذف الصنف من المخزن؟" : "Delete item?")) return;
+      data.inventory = data.inventory.filter((i) => i.id !== id);
+      saveData();
+    }
+
+    function openPosModal(id) {
+      const it = data.inventory.find((i) => i.id === id);
+      if (!it) return;
+      const opts = data.customers.map((c) => `<option value="${esc(c.phone)}">${esc(c.name)} (${c.debt}/${c.limit} • جدارة ${c.creditScore})</option>`).join("");
+      showModal(`
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-blue-400">🤖 ${lang === "ar" ? "نقطة بيع آجل / أقساط ذكية — " : "AI Credit POS — "}${esc(it.name)}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400">✕</button>
+        </div>
+        <form onsubmit="confirmPos(event, ${id})" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-slate-400 mb-1">${lang === "ar" ? "الكمية" : "Qty"} (${it.qty} ${esc(it.unit || "")})</label>
+              <input id="p-qty" type="number" min="1" max="${it.qty}" value="1" class="font-mono w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">${lang === "ar" ? "التسعير" : "Tier"}</label>
+              <select id="p-tier" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+                <option value="retail">${lang === "ar" ? "قطاعي" : "Retail"} (${it.sell})</option>
+                <option value="wholesale">${lang === "ar" ? "جملة" : "Wholesale"} (${it.wholesale || it.sell})</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">${lang === "ar" ? "العميل" : "Customer"}</label>
+            <select id="p-cust" required class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white"><option value="">--</option>${opts}</select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">${lang === "ar" ? "مسار السداد" : "Mode"}</label>
+            <select id="p-mode" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+              <option value="credit">${lang === "ar" ? "آجل على الحساب" : "Open Credit"}</option>
+              <option value="inst3">${lang === "ar" ? "تقسيط على 3 دفعات (يحمي السيولة والعميل)" : "3 Installments"}</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 text-amber-300"><input id="p-ovr" type="checkbox" /> <span>${lang === "ar" ? "اعتماد تجاوز السقف بقرار إداري" : "Override credit limit"}</span></label>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="rounded-xl border border-slate-700 px-4 py-2">${lang === "ar" ? "إلغاء" : "Cancel"}</button>
+            <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white">${lang === "ar" ? "تنفيذ" : "Execute"}</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function confirmPos(e, id) {
+      e.preventDefault();
+      const it = data.inventory.find((i) => i.id === id);
+      const qty = Math.min(it.qty, Math.max(1, parseInt(document.getElementById("p-qty").value) || 1));
+      const tier = document.getElementById("p-tier").value;
+      const mode = document.getElementById("p-mode").value;
+      const phone = document.getElementById("p-cust").value;
+      const ovr = document.getElementById("p-ovr").checked;
+      const c = data.customers.find((x) => x.phone === phone);
+      if (!c) return;
+      const unitPrice = tier === "wholesale" ? (it.wholesale || it.sell) : it.sell;
+      const total = unitPrice * qty;
+
+      if (c.frozen && mode !== "inst3") return notify(lang === "ar" ? "الحساب مجمد! اختر التقسيط المرن أو فك التجميد." : "Account frozen!", "error");
+      if (c.debt + total > c.limit && !ovr && mode !== "inst3") return notify(lang === "ar" ? "يتجاوز السقف الائتماني! فعّل التجاوز أو التقسيط." : "Exceeds limit!", "error");
+
+      it.qty -= qty; it.salesCount += qty;
+      data.totalSales = Math.round((data.totalSales + total) * 10) / 10;
+      if (mode === "inst3") {
+        const instAmt = Math.round((total / 3) * 100) / 100;
+        data.installments.unshift({
+          id: "ins_" + Date.now(),
+          customerPhone: c.phone,
+          customerName: c.name,
+          title: `${it.name} (${qty} ${it.unit || ""})`,
+          totalAmount: total,
+          installmentAmount: instAmt,
+          totalCount: 3,
+          paidCount: 0,
+          nextDueDate: daysFromNowStr(7),
+          status: "active"
+        });
+        data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "installment_sale", title: (lang === "ar" ? `بيع بالتقسيط (${qty}) ${it.name} — ` : `Installment (${qty}) ${it.name} — `) + c.name, amount: total, actor: "ai", customerPhone: phone, stage: "AI POS → Installment Risk Gate → Ledger" });
+      } else {
+        c.debt = Math.round((c.debt + total) * 100) / 100;
+        c.debtStartDate = c.debtStartDate || todayStr();
+        data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "credit_sale", title: (lang === "ar" ? `بيع آجل (${qty}) ${it.name} — ` : `Credit (${qty}) ${it.name} — `) + c.name, amount: total, actor: "ai", customerPhone: phone, stage: "AI POS → Credit Limit Gate → Ledger" });
+      }
+      closeModal(); saveData();
+    }
+
+    function payInstallmentStep(id) {
+      const ins = data.installments.find((x) => x.id === id);
+      if (!ins || ins.paidCount >= ins.totalCount) return;
+      ins.paidCount += 1;
+      data.realizedProfit = Math.round((data.realizedProfit + ins.installmentAmount * 0.15) * 100) / 100;
+      if (ins.paidCount >= ins.totalCount) {
+        ins.status = "completed";
+      } else {
+        ins.nextDueDate = daysFromNowStr(7);
+        ins.status = "active";
+      }
+      data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "installment_pay", title: (lang === "ar" ? `تحصيل قسط (${ins.paidCount}/${ins.totalCount}) — ` : `Installment paid — `) + ins.customerName, amount: ins.installmentAmount, actor: "ai", customerPhone: ins.customerPhone, stage: "AI Collection → Cashflow Update → Ledger" });
+      saveData();
+      notify(lang === "ar" ? "تم تحصيل القسط وتحديث التدفقات" : "Installment collected", "success");
+    }
+
+    function deferInstallmentStep(id) {
+      const ins = data.installments.find((x) => x.id === id);
+      if (!ins) return;
+      ins.nextDueDate = daysFromNowStr(7);
+      ins.status = "active";
+      data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "installment_defer", title: (lang === "ar" ? `ترحيل مرن لقسط 7 أيام — ` : `7d flexible defer — `) + ins.customerName, amount: ins.installmentAmount, actor: "ai", customerPhone: ins.customerPhone, stage: "AI Retention Policy → Schedule Shift" });
+      saveData();
+      notify(lang === "ar" ? "تم ترحيل القسط 7 أيام بمرونة لحفظ العميل" : "Deferred 7 days", "info");
+    }
+
+    function deleteInstallment(id) {
+      if (!confirm(lang === "ar" ? "حذف خطة الأقساط؟" : "Delete installment?")) return;
+      data.installments = data.installments.filter((x) => x.id !== id);
+      saveData();
+    }
+
+    function advanceAssociationTurn(id) {
+      const g = data.associations.find((x) => x.id === id);
+      if (!g || g.status !== "active") return;
+      const isPayout = g.currentTurn === g.myTurn;
+      const amt = isPayout ? g.shareAmount * g.totalTurns : g.shareAmount;
+      if (isPayout) {
+        data.emergencyWallet = Math.round((data.emergencyWallet + amt * 0.25) * 100) / 100;
+        data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "assoc_payout", title: (lang === "ar" ? `قبض دور جمعية: ` : `Association payout: `) + g.name, amount: amt, actor: "ai", stage: "AI Pool Payout → 25% Reserve Rule → Ledger" });
+        notify(lang === "ar" ? `تم قبض الجمعية (${amt}) وتوجيه 25% لمحفظة الطوارئ` : "Payout recorded!", "success");
+      } else {
+        data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "assoc_pay", title: (lang === "ar" ? `سداد سهم جمعية (${g.currentTurn}/${g.totalTurns}): ` : `Association share: `) + g.name, amount: amt, actor: "ai", stage: "AI Pool Control → Outflow Check → Ledger" });
+        notify(lang === "ar" ? "تم تسجيل سداد سهم الجمعية" : "Share paid", "info");
+      }
+      if (g.currentTurn >= g.totalTurns) {
+        g.status = "completed";
+      } else {
+        g.currentTurn += 1;
+        g.nextDate = daysFromNowStr(30);
+      }
+      saveData();
+    }
+
+    function deleteAssociation(id) {
+      if (!confirm(lang === "ar" ? "حذف الجمعية؟" : "Delete association?")) return;
+      data.associations = data.associations.filter((x) => x.id !== id);
+      saveData();
+    }
+
+    function toggleObligationPaid(id) {
+      const o = data.obligations.find((x) => x.id === id);
+      if (!o) return;
+      o.paid = !o.paid;
+      if (o.paid) {
+        data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "obligation_paid", title: (lang === "ar" ? `سداد التزام (${o.party}): ` : `Paid obligation: `) + o.title, amount: o.amount, actor: "ai", stage: "AI Payables Control → Liability Cleared" });
+      }
+      saveData();
+    }
+
+    function deleteObligation(id) {
+      if (!confirm(lang === "ar" ? "حذف هذا البند؟" : "Delete item?")) return;
+      data.obligations = data.obligations.filter((x) => x.id !== id);
+      saveData();
+    }
+
+    function openScannerModal() {
+      showModal(`
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <h3 class="font-bold text-emerald-400">📷 ${lang === "ar" ? "قراءة الفاتورة بالذكاء الاصطناعي (AI Vision)" : "AI Invoice Scanner"}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400">✕</button>
+        </div>
+        <p class="text-xs text-slate-400">${lang === "ar" ? "اختر صورة فاتورة ليقوم الذكاء الاصطناعي باستخراج الأصناف وتحديث المشتريات والمخزون." : "Select an invoice photo to extract items and update purchases & stock via AI."}</p>
+        <input type="file" accept="image/*" onchange="handleScanFile(event)" class="w-full text-xs text-slate-300" />
+        <div id="scan-status" class="text-xs text-teal-300"></div>
+      `);
+    }
+
+    function handleScanFile(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        const st = document.getElementById("scan-status");
+        st.textContent = lang === "ar" ? "⏳ جاري تحليل الفاتورة بالذكاء الاصطناعي..." : "⏳ Scanning invoice...";
+        const apiKey = localStorage.getItem(AI_KEY_STORAGE) || "";
+        const provider = localStorage.getItem(AI_PROVIDER_KEY) || "hybrid";
+        try {
+          if (provider === "gemini" && apiKey) {
+            const b64 = String(r.result).split(",")[1];
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [
+                  { text: 'Extract invoice items as JSON array: [{"name":"...","unit":"كرتونة","qty":1,"buy":10,"sell":12,"wholesale":11}]. Return ONLY valid JSON.' },
+                  { inline_data: { mime_type: file.type, data: b64 } }
+                ]}]
+              })
+            });
+            const j = await resp.json();
+            const raw = j.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+            const cleaned = raw.replace(/```json|```/g, "").trim();
+            const items = JSON.parse(cleaned);
+            items.forEach((s) => {
+              const qty = Number(s.qty) || 1;
+              const buy = Number(s.buy) || 0;
+              recordPurchaseEntry({
+                supplier: "فاتورة ممسوحة AI",
+                itemName: s.name,
+                qty,
+                unitCost: buy,
+                totalAmount: buy * qty,
+                paymentType: "cash",
+                actor: "ai",
+                source: "AI Vision"
+              });
+            });
+            closeModal(); saveData();
+            return notify(lang === "ar" ? `تم استيراد ${items.length} أصناف من الفاتورة عبر AI` : `Imported ${items.length} items via AI`, "success");
+          }
+          recordPurchaseEntry({ supplier: "فاتورة ممسوحة AI", itemName: "صنف من فاتورة AI", qty: 5, unitCost: 50, totalAmount: 250, paymentType: "cash", actor: "ai", source: "AI Vision" });
+          closeModal(); saveData();
+          notify(lang === "ar" ? "تم تسجيل الفاتورة عبر محرك AI (أضف مفتاح Gemini في الإعدادات للقراءة البصرية المباشرة)" : "Recorded via AI engine", "info");
+        } catch (err) { st.textContent = "❌ " + err.message; }
+      };
+      r.readAsDataURL(file);
+    }
+
+    async function callDirectLlm(prompt) {
+      const apiKey = localStorage.getItem(AI_KEY_STORAGE) || "";
+      const provider = localStorage.getItem(AI_PROVIDER_KEY) || "hybrid";
+      if (!apiKey || provider === "hybrid") return null;
+
+      if (provider === "gemini") {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error?.message || "Gemini API Error");
+        return j.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
+
+      if (provider === "openai") {
+        const baseUrl = apiKey.startsWith("gsk_") ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+        const model = apiKey.startsWith("gsk_") ? "llama-3.3-70b-versatile" : "gpt-4o-mini";
+        const res = await fetch(baseUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+          body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] })
+        });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error?.message || "OpenAI/Groq API Error");
+        return j.choices?.[0]?.message?.content || "";
+      }
+      return null;
+    }
+
+    function setAiError(msg) {
+      const el = document.getElementById("ai-error");
+      if (!msg) { el.classList.add("hidden"); return; }
+      el.innerHTML = `<span>⚠️ ${esc(msg)}</span><button type="button" onclick="setAiError(null)">✕</button>`;
+      el.classList.remove("hidden");
+    }
+
+    async function runSmartAudit() {
+      setAiError(null);
+      document.getElementById("ai-loading").classList.remove("hidden");
+      try {
+        const pos = computeFinancialPosition();
+        const cap = computeCapitalMetrics();
+        const sys = computeSystemIntegrity();
+        const guidance = buildMerchantGuidance();
+        const highRisk = data.customers.filter((c) => c.status === "red" || c.status === "yellow");
+        lastAlerts = highRisk.map((c) => ({
+          phone: c.phone,
+          customerName: c.name,
+          debt: c.debt,
+          actionRecommended: lang === "ar"
+            ? (c.creditScore >= 55
+                ? `جدارته (${c.creditScore}/100) تسمح بجدولة مرنة أو سداد جزئي لحفظ العميل وتقليل المخاطر.`
+                : `مخاطر مرتفعة (${c.riskReason}) — يُوصى بتحويل الرصيد لأقساط ميسرة وتذكير ودي.`)
+            : `Risk (${c.riskReason}) — consider flexible installment plan.`,
+          whatsappDraft: buildSmartWaMessage(c)
+        }));
+
+        const localGuidanceText = guidance.map((g, idx) => `${idx + 1}. ${g.title}: ${g.text}`).join("\n");
+        let summary = lang === "ar"
+          ? `تشخيص المخاطر والنظام (${SEGMENT_CONFIG[segment]?.arLabel || segment}):\n• رأس المال الأساسي ${cap.baseCapital} ج.م | العائد ${cap.returnCapital} ج.م | المشتريات ${cap.purchases} ج.م | المبيعات ${cap.sales} ج.م | الربح ${cap.profit} ج.م\n• ليك ${pos.receivables} ج.م وعليك ${pos.payables} ج.م (الصافي: ${pos.netPosition} ج.م • التغطية: ${pos.coverageRatio}% • تركز الديون: ${pos.concentrationPct}%)\n• سلامة السجلات: ${sys.isConsistent ? "متطابقة ✓" : `فارق ${sys.purDiff} ج.م`}\n\n${localGuidanceText}`
+          : `Risk & System Audit (${segment}): Base ${cap.baseCapital}, Return ${cap.returnCapital}, Purchases ${cap.purchases}, Sales ${cap.sales}, Profit ${cap.profit}, Net ${pos.netPosition}.\n\n${localGuidanceText}`;
+
+        const cloudReply = await callDirectLlm(`As a risk analyst, systems architect & AI executive advisor, give 3 concise points in ${lang === "ar" ? "Arabic" : "English"} on risks, system integrity, and decisions for: ${JSON.stringify({ segment, capital: cap, position: pos, integrity: sys, customers: data.customers, installments: data.installments, associations: data.associations, obligations: data.obligations, inventory: data.inventory })}`);
+        if (cloudReply) summary = cloudReply;
+
+        const box = document.getElementById("agent-report");
+        box.innerHTML = `
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-bold text-teal-400">✨ ${lang === "ar" ? "تقرير الذكاء الاصطناعي للمخاطر والنظم" : "AI Risk & Systems Report"}</span>
+            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('agent-report').innerText); notify('${lang === "ar" ? "تم نسخ التقرير" : "Copied"}','success')" class="rounded bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300">📋 ${lang === "ar" ? "نسخ" : "Copy"}</button>
+          </div>
+          <p class="text-slate-200 whitespace-pre-wrap leading-relaxed">${esc(summary)}</p>
+          ${lastAlerts.map((a, idx) => `
+            <div class="rounded-lg border border-slate-800 bg-slate-900 p-2.5 flex flex-wrap justify-between items-center gap-2">
+              <div><strong class="text-white">${esc(a.customerName)}</strong> — <span class="text-rose-400 font-mono">${a.debt}</span><div class="text-slate-400">${esc(a.actionRecommended)}</div></div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="openWaAlert(${idx})" class="rounded bg-teal-600/20 border border-teal-500/40 px-2 py-1 text-teal-300">💬 ${lang === "ar" ? "رسالة" : "WA"}</button>
+                <button type="button" onclick="convertDebtToInstallments('${esc(a.phone)}', 3)" class="rounded bg-blue-600/20 border border-blue-500/40 px-2 py-1 text-blue-300">📅 ${lang === "ar" ? "قسط" : "Plan"}</button>
+              </div>
+            </div>
+          `).join("")}
+        `;
+        box.classList.remove("hidden");
+      } catch (e) { setAiError(e.message); }
+      finally { document.getElementById("ai-loading").classList.add("hidden"); }
+    }
+
+    function executeLocalCopilot(msg) {
+      const actions = [];
+      const text = msg.trim();
+
+      if (/مزامنة|تطابق|sync|integrity/i.test(text)) {
+        syncPurchasesWithLog();
+        actions.push("تمت مزامنة إجمالي المشتريات مع سجل الفواتير");
+        return { reply: "تم فحص سلامة السجلات ومزامنة المشتريات بنجاح.", actions };
+      }
+
+      if (/ارشدني|تعليمات|مصلحتي|اعمل ايه|نصيحة|مخاطر|نظم|guide|advice|risk/i.test(text)) {
+        const guidance = buildMerchantGuidance();
+        const reply = guidance.map((g, i) => `${i + 1}. [${g.title}] ${g.text}`).join("\n");
+        return { reply, actions };
+      }
+
+      const capMatch = text.match(/(?:ر[اأ]س\s*(?:ال)?م[اأ]ل|capital)\s*(?:بـ|ب|:|=)?\s*(\d+(?:\.\d+)?)/i);
+      if (capMatch) {
+        const val = parseFloat(capMatch[1]);
+        data.baseCapital = Math.round(val * 10) / 10;
+        data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "capital_update", title: `تحديث رأس المال الأساسي بأمر AI`, amount: data.baseCapital, actor: "ai", stage: "AI Command → Capital Risk Check → Ledger" });
+        saveData();
+        const cap = computeCapitalMetrics();
+        actions.push(`ضبط رأس المال الأساسي على ${data.baseCapital}`);
+        return { reply: `تم تحديث رأس المال الأساسي إلى ${data.baseCapital}. رأس المال العائد حالياً ${cap.returnCapital}.`, actions };
+      }
+
+      const purMatch = text.match(/(?:سجل\s*)?(?:شراء|مشتريات|اشتريت)\s+([^\d]+?)\s+(\d+(?:\.\d+)?)(?:\s*(?:آجل|اجل))?/i);
+      if (purMatch && !/عميل|مصروف|التزام|مورد/i.test(purMatch[1])) {
+        const itemName = purMatch[1].trim();
+        const amt = parseFloat(purMatch[2]);
+        const isCredit = /آجل|اجل/i.test(text);
+        if (itemName && amt > 0) {
+          recordPurchaseEntry({
+            supplier: isCredit ? "مورد آجل" : "شراء عبر AI",
+            itemName,
+            qty: 1,
+            totalAmount: amt,
+            paymentType: isCredit ? "credit" : "cash",
+            actor: "ai",
+            source: "AI Command"
+          });
+          actions.push(`تسجيل شراء "${itemName}" بقيمة ${amt} وتحديث المخزون`);
+          return { reply: `تم تسجيل شراء "${itemName}" بقيمة ${amt} عبر الذكاء الاصطناعي وتحديث المخزون والسجلات.`, actions };
+        }
+      }
+
+      const addMatch = text.match(/(?:سجل|اضف|أضف)\s*(?:عميل)?\s*([^\d]+?)\s*(01\d{8,9})(?:.*?(?:عليه|دين|بـ|ب)\s*(\d+(?:\.\d+)?))?/i);
+      if (addMatch) {
+        const name = addMatch[1].trim();
+        const phone = addMatch[2].trim();
+        const debt = parseFloat(addMatch[3] || "0");
+        data.customers.unshift({ phone, name, debt, limit: 100, graceDays: 10, debtStartDate: debt > 0 ? todayStr() : undefined, frozen: false });
+        data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "debt_added", title: `تسجيل عميل عبر AI: ${name}`, amount: debt, actor: "ai", customerPhone: phone, stage: "AI Command → Credit Scoring → Ledger" });
+        saveData();
+        actions.push(`تسجيل العميل "${name}" (${phone}) برصيد ${debt}`);
+        return { reply: `تم تسجيل العميل ${name} وحساب درجة مخاطره وجدارته الائتمانية تلقائياً.`, actions };
+      }
+
+      const payMatch = text.match(/(?:دفع|سداد|سدد)\s*([^\d]+?)\s*(\d+(?:\.\d+)?)/i) || text.match(/([^\d]+?)\s*(?:دفع|سدد)\s*(\d+(?:\.\d+)?)/i);
+      if (payMatch) {
+        const target = payMatch[1].replace(/خلي|العميل/g, "").trim();
+        const amt = parseFloat(payMatch[2]);
+        const cust = data.customers.find((c) => c.name.includes(target));
+        if (cust && amt > 0) {
+          moneyAction(cust.phone, amt, "pay", "ai");
+          actions.push(`خصم ${amt} من مديونية ${cust.name}`);
+          return { reply: `تم تسجيل سداد ${amt} للعميل ${cust.name} وإعادة تقييم مخاطره. الرصيد الحالي: ${cust.debt}.`, actions };
+        }
+      }
+
+      const instMatch = text.match(/قسط\s*(?:لـ|ل)?\s*([^\d]+?)\s*(\d+(?:\.\d+)?)\s*(?:على|في)\s*(\d+)/i);
+      if (instMatch) {
+        const target = instMatch[1].trim();
+        const totalAmt = parseFloat(instMatch[2]);
+        const count = Math.max(2, parseInt(instMatch[3]));
+        const cust = data.customers.find((c) => c.name.includes(target));
+        if (cust && totalAmt > 0) {
+          const per = Math.round((totalAmt / count) * 100) / 100;
+          data.installments.unshift({ id: "ins_" + Date.now(), customerPhone: cust.phone, customerName: cust.name, title: "تقسيط بقرار AI", totalAmount: totalAmt, installmentAmount: per, totalCount: count, paidCount: 0, nextDueDate: daysFromNowStr(7), status: "active" });
+          data.totalSales = Math.round((data.totalSales + totalAmt) * 10) / 10;
+          data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "installment_new", title: `جدولة ${count} أقساط — ${cust.name}`, amount: totalAmt, actor: "ai", customerPhone: cust.phone, stage: "AI Command → Risk Retention Plan → Ledger" });
+          saveData();
+          actions.push(`إنشاء ${count} أقساط بقيمة ${per} للعميل ${cust.name}`);
+          return { reply: `تمت جدولة ${totalAmt} على ${count} أقساط للعميل ${cust.name} لتقليل مخاطر التعثر والحفاظ على التعامل.`, actions };
+        }
+      }
+
+      const expMatch = text.match(/(?:سجل|اضف|أضف)\s*(?:مصروف|التزام|مورد)\s*([^\d]+?)\s*(\d+(?:\.\d+)?)/i);
+      if (expMatch) {
+        const title = expMatch[1].trim();
+        const amount = parseFloat(expMatch[2]);
+        if (title && amount > 0) {
+          data.obligations.unshift({ id: "ob_" + Date.now(), party: title, category: "expense", title, amount, dueDate: todayStr(), paid: false });
+          data.transactions.unshift({ id: String(Date.now()), timestamp: nowTime(), type: "obligation_add", title: `تسجيل التزام: ${title}`, amount, actor: "ai", stage: "AI Command → Liquidity Coverage Check → Payables" });
+          saveData();
+          actions.push(`تسجيل التزام "${title}" بقيمة ${amount}`);
+          return { reply: `تمت إضافة "${title}" (${amount}) ضمن الالتزامات وتحديث نسبة تغطية السيولة.`, actions };
+        }
+      }
+
+      const reqMatch = text.match(/(?:طلب|نواقص|ناقص)\s+(.+)/i);
+      if (reqMatch) {
+        const v = reqMatch[1].trim();
+        if (v) {
+          const ex = data.requests.find((r) => r.name.toLowerCase() === v.toLowerCase());
+          if (ex) ex.count++; else data.requests.unshift({ name: v, count: 1 });
+          saveData();
+          actions.push(`تسجيل طلب عميل غير متوفر: "${v}"`);
+          return { reply: `تم تسجيل "${v}" ضمن إشارات الطلب المفقود لمتابعة مخاطر نقص البضاعة.`, actions };
+        }
+      }
+
+      if (/متأخر|خطر|overdue|risk/i.test(text)) {
+        const risky = data.customers.filter((c) => c.status === "red" || c.status === "yellow");
+        if (!risky.length) return { reply: "لا توجد حالات خطر ائتماني حالياً؛ جميع العملاء ضمن الحدود الآمنة.", actions };
+        const lines = risky.map((c) => `• ${c.name}: دين ${c.debt}/${c.limit} (جدارة ${c.creditScore}/100) — ${c.riskReason}`).join("\n");
+        return { reply: `تحليل المخاطر الائتمانية:\n${lines}`, actions };
+      }
+
+      if (/لخص|ملخص|ارباح|أرباح|وضع|فلوس|رأس المال|راس المال|مشتريات|مبيعات|summary|profit|capital/i.test(text)) {
+        const pos = computeFinancialPosition();
+        const cap = computeCapitalMetrics();
+        const sys = computeSystemIntegrity();
+        return {
+          reply: `ملخص المخاطر والنظام ورأس المال:\n• رأس المال الأساسي: ${cap.baseCapital} | العائد: ${cap.returnCapital}\n• المشتريات: ${cap.purchases} (سجل: ${sys.logSum}) | المبيعات: ${cap.sales} | الربح: ${cap.profit}\n• ليك: ${pos.receivables} | عليك: ${pos.payables} | الصافي: ${pos.netPosition}\n• تغطية الالتزامات: ${pos.coverageRatio}% | تركز الديون: ${pos.concentrationPct}%`,
+          actions
+        };
+      }
+
+      return null;
+    }
+
+    async function sendCopilot(msg) {
+      if (!msg.trim()) return;
+      setAiError(null);
+      chatHistory.push({ role: "user", text: msg, timestamp: nowTime() });
+      renderChat();
+      document.getElementById("ai-loading").classList.remove("hidden");
+      try {
+        const localRes = executeLocalCopilot(msg);
+        if (localRes) {
+          chatHistory.push({ role: "model", text: localRes.reply, timestamp: nowTime(), actions: localRes.actions });
+          renderChat();
+          return;
+        }
+        const pos = computeFinancialPosition();
+        const cap = computeCapitalMetrics();
+        const cloudReply = await callDirectLlm(`You are an AI risk analyst, systems analyst & executive assistant. Reply concisely in ${lang === "ar" ? "Arabic" : "English"} to: "${msg}". State: ${JSON.stringify({ segment, capital: cap, position: pos, customers: data.customers, installments: data.installments, associations: data.associations, obligations: data.obligations, inventory: data.inventory })}`);
+        if (cloudReply) {
+          chatHistory.push({ role: "model", text: cloudReply, timestamp: nowTime(), actions: [] });
+        } else {
+          chatHistory.push({
+            role: "model",
+            text: lang === "ar"
+              ? 'جرّب أمراً مباشراً مثل: "ارشدني لمصلحتي" أو "راس المال 6000" أو "سجل شراء لبن 800" أو "سجل عميل كريم 01055667788 دين 50" أو "قسط لمحمود 60 على 3".'
+              : 'Try: "Give me advice", "Capital 6000", "Buy milk 800", or add a Gemini/OpenAI key in Settings.',
+            timestamp: nowTime(),
+            actions: []
+          });
+        }
+        renderChat();
+      } catch (e) { setAiError(e.message); }
+      finally { document.getElementById("ai-loading").classList.add("hidden"); }
+    }
+
+    function sendPromptIdx(idx) {
+      if (currentPrompts[idx]) sendCopilot(currentPrompts[idx]);
+    }
+
+    function handleCopilotSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById("copilot-input");
+      const val = inp.value.trim();
+      if (val) { inp.value = ""; sendCopilot(val); }
+    }
+
+    function toggleVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return notify(lang === "ar" ? "الإدخال الصوتي غير مدعوم في هذا المتصفح" : "Voice not supported", "info");
+      if (listening && recognition) { recognition.stop(); listening = false; return; }
+      recognition = new SR();
+      recognition.lang = lang === "ar" ? "ar-EG" : "en-US";
+      recognition.onresult = (ev) => { const t = ev.results?.[0]?.[0]?.transcript; if (t) sendCopilot(t); };
+      recognition.onend = () => { listening = false; };
+      listening = true; recognition.start();
+    }
+
+    function renderChat() {
+      const log = document.getElementById("chat-log");
+      if (chatHistory.length === 0) { log.classList.add("hidden"); return; }
+      log.classList.remove("hidden");
+      log.innerHTML = chatHistory.map((m) => `
+        <div class="rounded-lg p-3 ${m.role === "user" ? "border border-emerald-500/30 bg-emerald-950/30 text-emerald-100" : "border border-slate-800 bg-slate-900 text-slate-200"}">
+          <div class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
+            <span>${m.role === "user" ? (lang === "ar" ? "أمرك" : "Command") : (lang === "ar" ? "الذكاء الاصطناعي" : "AI")}</span>
+            <span class="font-mono">${esc(m.timestamp)}</span>
+          </div>
+          ${(m.actions || []).map((a) => `<div class="text-emerald-400 font-bold mb-1">✅ ${esc(a)}</div>`).join("")}
+          <div class="whitespace-pre-wrap">${esc(m.text)}</div>
+        </div>
+      `).join("");
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function deleteReq(idx) {
+      data.requests.splice(idx, 1);
+      saveData();
+    }
+
+    function renderAll() {
+      const cur = lang === "ar" ? "ج.م" : "EGP";
+      const pos = computeFinancialPosition();
+      const cap = computeCapitalMetrics();
+      const sys = computeSystemIntegrity();
+      const totalDebt = pos.customerDebt;
+      const totalLimit = data.customers.reduce((s, c) => s + c.limit, 0);
+      const safe = data.customers.filter((c) => c.status !== "red" && !c.frozen).length;
+      const rate = data.customers.length === 0 ? 100 : Math.max(0, Math.min(100, Math.round(((safe / data.customers.length) * 0.6 + (totalLimit > 0 ? Math.max(0, 1 - totalDebt / (totalLimit * 1.2)) : 1) * 0.4) * 100)));
+      const expProfit = data.inventory.reduce((s, i) => s + Math.max(0, i.sell - i.buy) * i.qty, 0);
+      const healthyStock = data.inventory.filter((i) => invStatus(i) === "active").length;
+      const stockHealth = data.inventory.length === 0 ? 100 : Math.round((healthyStock / data.inventory.length) * 100);
+      const healthScore = Math.round(rate * 0.6 + stockHealth * 0.4);
+
+      const prov = localStorage.getItem(AI_PROVIDER_KEY) || "hybrid";
+      const hasKey = !!(localStorage.getItem(AI_KEY_STORAGE) || "").trim();
+      document.getElementById("ai-badge").textContent = prov === "gemini" && hasKey ? "✨ Gemini AI" : prov === "openai" && hasKey ? "⚡ LLM AI" : (lang === "ar" ? "🛡️ AI هجين" : "🛡️ Hybrid AI");
+
+      document.getElementById("btn-lang").textContent = lang === "ar" ? "🌐 EN" : "🌐 عربي";
+      document.getElementById("btn-mode").textContent = viewMode === "pro" ? (lang === "ar" ? "🎛️ الوضع المتقدم" : "🎛️ Pro") : (lang === "ar" ? "✨ الوضع البسيط" : "✨ Simple");
+
+      document.getElementById("segment-buttons").innerHTML = Object.entries(SEGMENT_CONFIG).map(([key, cfg]) => {
+        const active = segment === key;
+        const lbl = lang === "ar" ? cfg.arLabel : cfg.enLabel;
+        return `<button type="button" onclick="setSegment('${key}')" class="rounded-xl px-3 py-1.5 font-bold transition ${active ? "bg-teal-600 text-white shadow" : "bg-slate-950 text-slate-300 border border-slate-800 hover:border-teal-500"}">${lbl}</button>`;
+      }).join("");
+      document.getElementById("segment-desc").textContent = lang === "ar" ? (SEGMENT_CONFIG[segment]?.arDesc || "") : (SEGMENT_CONFIG[segment]?.enDesc || "");
+
+      const guidance = buildMerchantGuidance();
+      document.getElementById("global-ai-diagnostics").innerHTML = guidance.slice(0, 2).map((g) => `
+        <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3 flex justify-between items-start gap-2">
+          <div>
+            <div class="font-bold ${g.priority === "high" ? "text-rose-300" : g.priority === "good" ? "text-emerald-300" : "text-amber-300"}">${esc(g.title)}</div>
+            <div class="text-slate-300 mt-0.5 leading-relaxed">${esc(g.text)}</div>
+          </div>
+          <button type="button" onclick="${g.actionFn}" class="shrink-0 rounded-lg bg-slate-800 hover:bg-teal-600 px-2.5 py-1.5 font-bold text-white">${esc(g.actionLabel)}</button>
+        </div>
+      `).join("");
+
+      currentPrompts = lang === "ar"
+        ? [
+            "ارشدني لمصلحتي ومستحقاتي اليوم",
+            "راس المال 6000",
+            "سجل شراء لبن 800",
+            "سجل عميل كريم 01055667788 دين 50",
+            "قسط لمحمود 60 على 3",
+            "لخص الوضع المالي (ليه وعليه)"
+          ]
+        : [
+            "Give me risk & priority advice",
+            "Capital 6000",
+            "Buy milk 800",
+            "Add customer Karim 01055667788 debt 50",
+            "Installment Mahmoud 60 in 3",
+            "Summarize receivables & payables"
+          ];
+      document.getElementById("quick-prompts").innerHTML = currentPrompts.map((p, idx) =>
+        `<button type="button" onclick="sendPromptIdx(${idx})" class="shrink-0 rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-teal-500">${esc(p)}</button>`
+      ).join("");
+
+      document.getElementById("capital-strip").innerHTML = `
+        <div onclick="activeTab='capital';renderAll()" class="cursor-pointer rounded-xl border border-indigo-500/30 bg-slate-900 p-3 hover:border-indigo-400">
+          <p class="text-[11px] text-indigo-300">${lang === "ar" ? "🏦 رأس المال الأساسي" : "🏦 Base Capital"}</p>
+          <p class="font-mono text-lg sm:text-xl font-extrabold text-indigo-400 mt-0.5">${cap.baseCapital} ${cur}</p>
+        </div>
+        <div onclick="activeTab='capital';renderAll()" class="cursor-pointer rounded-xl border border-teal-500/30 bg-slate-900 p-3 hover:border-teal-400">
+          <p class="text-[11px] text-teal-300">${lang === "ar" ? "🔄 رأس المال العائد" : "🔄 Return Capital"}</p>
+          <p class="font-mono text-lg sm:text-xl font-extrabold text-teal-400 mt-0.5">${cap.returnCapital} ${cur}</p>
+        </div>
+        <div onclick="activeTab='capital';renderAll()" class="cursor-pointer rounded-xl border border-amber-500/30 bg-slate-900 p-3 hover:border-amber-400">
+          <p class="text-[11px] text-amber-300">${lang === "ar" ? "🛒 المشتريات" : "🛒 Purchases"}</p>
+          <p class="font-mono text-lg sm:text-xl font-extrabold text-amber-400 mt-0.5">${cap.purchases} ${cur}</p>
+        </div>
+        <div onclick="activeTab='capital';renderAll()" class="cursor-pointer rounded-xl border border-sky-500/30 bg-slate-900 p-3 hover:border-sky-400">
+          <p class="text-[11px] text-sky-300">${lang === "ar" ? "🏷️ المبيعات" : "🏷️ Sales"}</p>
+          <p class="font-mono text-lg sm:text-xl font-extrabold text-sky-400 mt-0.5">${cap.sales} ${cur}</p>
+        </div>
+        <div onclick="activeTab='capital';renderAll()" class="cursor-pointer col-span-2 sm:col-span-1 rounded-xl border border-emerald-500/30 bg-slate-900 p-3 hover:border-emerald-400">
+          <p class="text-[11px] text-emerald-300">${lang === "ar" ? "📈 الربح المحقق" : "📈 Realized Profit"}</p>
+          <p class="font-mono text-lg sm:text-xl font-extrabold text-emerald-400 mt-0.5">${cap.profit} ${cur}</p>
+        </div>
+      `;
+
+      document.getElementById("kpi-row").innerHTML = `
+        <div class="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
+          <p class="text-[11px] text-slate-400">${lang === "ar" ? "مؤشر الأمان والمخاطر" : "Safety & Risk Index"}</p>
+          <p class="font-mono text-xl sm:text-2xl font-extrabold ${healthScore >= 75 ? "text-emerald-400" : healthScore >= 50 ? "text-amber-400" : "text-rose-400"} mt-0.5">${healthScore}%</p>
+        </div>
+        <div class="rounded-xl border border-emerald-500/30 bg-slate-900 p-3.5">
+          <p class="text-[11px] text-emerald-300">${lang === "ar" ? "🟢 ليك فلوس" : "🟢 Receivables"}</p>
+          <p class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-400 mt-0.5">${pos.receivables} ${cur}</p>
+        </div>
+        <div class="rounded-xl border border-rose-500/30 bg-slate-900 p-3.5">
+          <p class="text-[11px] text-rose-300">${lang === "ar" ? "🔴 عليك فلوس" : "🔴 Payables"}</p>
+          <p class="font-mono text-xl sm:text-2xl font-extrabold text-rose-400 mt-0.5">${pos.payables} ${cur}</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
+          <p class="text-[11px] text-slate-400">${lang === "ar" ? "⚖️ صافي الموقف" : "⚖️ Net Position"}</p>
+          <p class="font-mono text-xl sm:text-2xl font-extrabold ${pos.netPosition >= 0 ? "text-teal-400" : "text-amber-400"} mt-0.5">${pos.netPosition} ${cur}</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1 rounded-xl border border-slate-800 bg-slate-900 p-3.5">
+          <p class="text-[11px] text-slate-400">${lang === "ar" ? "🏭 رأس مال المخزن" : "🏭 Stock Value"}</p>
+          <p class="font-mono text-xl sm:text-2xl font-extrabold text-blue-400 mt-0.5">${pos.stockValue} ${cur}</p>
+        </div>
+      `;
+
+      const allTabsMeta = [
+        { id: "capital", lbl: lang === "ar" ? "💰 رأس المال والمشتريات" : "💰 Capital & Purchases" },
+        { id: "customers", lbl: lang === "ar" ? "👥 العملاء والمخاطر" : "👥 Customers & Risk" },
+        { id: "installments", lbl: lang === "ar" ? "📅 الأقساط المرنة" : "📅 Installments" },
+        { id: "associations", lbl: lang === "ar" ? "🤝 الجمعيات" : "🤝 Associations" },
+        { id: "inventory", lbl: lang === "ar" ? "🏭 المخازن والبضاعة" : "🏭 Warehouse" },
+        { id: "obligations", lbl: lang === "ar" ? "⚖️ ليه وعليه فلوس" : "⚖️ Receivables/Payables" },
+        { id: "accounting", lbl: lang === "ar" ? "📊 المحاسبة والضغط" : "📊 Accounting & Stress" },
+        { id: "advisor", lbl: lang === "ar" ? "💡 مستشار البضاعة" : "💡 Advisor" },
+        { id: "privacy", lbl: lang === "ar" ? "🛡️ حوكمة النظم" : "🛡️ Governance" }
+      ];
+      const allowedTabIds = getAllowedTabsForCurrentView();
+      const visibleTabs = allTabsMeta.filter((t) => allowedTabIds.includes(t.id));
+      document.getElementById("tabs-nav").innerHTML = visibleTabs.map((tb) =>
+        `<button type="button" onclick="activeTab='${tb.id}';renderAll()" class="shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${activeTab === tb.id ? "bg-emerald-600 text-white" : "text-slate-400 hover:bg-slate-800"}">${tb.lbl}</button>`
+      ).join("");
+
+      const body = document.getElementById("tab-content");
+      const banner = renderRiskAndSystemBanner(activeTab);
+
+      if (activeTab === "capital") {
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2.5">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <h3 class="font-bold text-sm text-indigo-300">🤖 ${lang === "ar" ? "إدارة رأس المال والمشتريات بالأوامر الذكية" : "AI Capital & Purchase Commands"}</h3>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="sendCopilot('راس المال 6000')" class="rounded-lg bg-indigo-600/20 border border-indigo-500/40 px-2.5 py-1 text-indigo-300 font-bold">راس المال 6000</button>
+                  <button type="button" onclick="sendCopilot('سجل شراء لبن 800')" class="rounded-lg bg-amber-600/20 border border-amber-500/40 px-2.5 py-1 text-amber-300 font-bold">شراء لبن 800</button>
+                  <button type="button" onclick="openScannerModal()" class="rounded-lg bg-teal-600/20 border border-teal-500/40 px-2.5 py-1 text-teal-300 font-bold">📷 مسح فاتورة</button>
+                </div>
+              </div>
+              <p class="text-slate-400">${lang === "ar" ? "تم إيقاف الإدخال اليدوي المباشر؛ استخدم شريط الأوامر بالأسفل أو الصوت أو الفاتورة لتحديث رأس المال أو تسجيل المشتريات." : "Manual forms are disabled; use AI commands, voice, or invoice scan."}</p>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 overflow-x-auto">
+              <h3 class="font-bold text-sm text-teal-300 mb-3">🧾 ${lang === "ar" ? "سجل فواتير المشتريات (مسار النظم والمخزون)" : "Purchases Log & System Source"}</h3>
+              <table class="w-full min-w-[520px]">
+                <thead><tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 text-start">${lang === "ar" ? "التاريخ" : "Date"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الجهة والمصدر" : "Party & Source"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الصنف والكمية" : "Item & Qty"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الإجمالي" : "Total"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "السداد" : "Type"}</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${data.purchasesLog.length ? data.purchasesLog.map((p) => `
+                    <tr>
+                      <td class="py-2.5 font-mono text-slate-400">${esc(p.date)}</td>
+                      <td class="py-2.5 font-bold">${esc(p.supplier)} <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-teal-300">${esc(p.source || "AI")}</span></td>
+                      <td class="py-2.5">${esc(p.itemName)} <span class="font-mono text-blue-300">(${p.qty} × ${p.unitCost})</span></td>
+                      <td class="py-2.5 font-mono text-amber-400 font-bold">${p.total} ${cur}</td>
+                      <td class="py-2.5"><span class="rounded px-2 py-0.5 font-bold ${p.paymentType === "credit" ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/20 text-emerald-300"}">${p.paymentType === "credit" ? (lang === "ar" ? "آجل" : "Credit") : (lang === "ar" ? "نقدي" : "Cash")}</span></td>
+                    </tr>`).join("") : `<tr><td colspan="5" class="py-4 text-center text-slate-500">${lang === "ar" ? "لا توجد فواتير مشتريات" : "No purchases yet"}</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (activeTab === "customers") {
+        const list = data.customers.filter((c) => (!custSearch || c.name.includes(custSearch) || c.phone.includes(custSearch)) && (custFilter === "all" || c.status === custFilter));
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-amber-300 font-bold">💼 ${lang === "ar" ? "محفظة الطوارئ:" : "Emergency Wallet:"} ${data.emergencyWallet.toFixed(1)} ${cur}</span>
+                  <div class="no-print flex gap-1">
+                    ${["all", "red", "yellow", "green"].map((f) => `<button type="button" onclick="custFilter='${f}';renderAll()" class="rounded-lg px-2.5 py-1 font-bold ${custFilter === f ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300"}">${f === "all" ? (lang === "ar" ? "الكل" : "All") : f === "red" ? "🔴" : f === "yellow" ? "🟡" : "🟢"}</button>`).join("")}
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="sendCopilot('سجل عميل كريم 01055667788 دين 50')" class="rounded-xl bg-teal-600/20 border border-teal-500/40 px-3 py-1.5 font-bold text-teal-300">+ أمر عميل AI</button>
+                  <input value="${esc(custSearch)}" oninput="custSearch=this.value;renderAll()" placeholder="${lang === "ar" ? "بحث..." : "Search..."}" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-white w-32 sm:w-44" />
+                </div>
+              </div>
+              <div class="overflow-x-auto"><table class="w-full min-w-[620px]">
+                <thead><tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 text-start">${lang === "ar" ? "الهاتف" : "Phone"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "العميل وتحليل المخاطر" : "Customer & Risk"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الدين/السقف" : "Debt/Limit"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الجدارة" : "Score"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "المهلة" : "Days"}</th>
+                  <th class="no-print py-2 text-start">${lang === "ar" ? "قرارات AI" : "AI Actions"}</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${list.map((c) => `
+                    <tr>
+                      <td class="py-2.5 font-mono">${esc(maskPhone(c.phone))}</td>
+                      <td class="py-2.5">
+                        <button type="button" onclick="openCustomerStatement('${esc(c.phone)}')" class="font-bold text-white hover:text-emerald-400 underline decoration-slate-700">${esc(c.name)}</button>
+                        <div class="text-[11px] ${c.status === "red" ? "text-rose-300" : c.status === "yellow" ? "text-amber-300" : "text-slate-400"}">${esc(c.riskReason || "")}</div>
+                      </td>
+                      <td class="py-2.5 font-mono">${c.debt} / ${c.limit}</td>
+                      <td class="py-2.5 font-mono"><span class="font-bold ${c.creditScore >= 75 ? "text-emerald-400" : c.creditScore >= 50 ? "text-amber-400" : "text-rose-400"}">${c.creditScore}</span>/100</td>
+                      <td class="py-2.5 font-mono">${c.daysLeft}</td>
+                      <td class="no-print py-2.5 flex flex-wrap gap-1">
+                        <button type="button" onclick="moneyAction('${esc(c.phone)}',25,'pay','ai')" class="rounded bg-emerald-600/20 px-2 py-1 text-emerald-300">-25</button>
+                        <button type="button" onclick="moneyAction('${esc(c.phone)}',${c.debt},'pay','ai')" class="rounded bg-blue-600/20 px-2 py-1 text-blue-300">${lang === "ar" ? "كامل" : "Full"}</button>
+                        <button type="button" onclick="openCustomPay('${esc(c.phone)}','pay')" class="rounded bg-slate-800 px-2 py-1">${lang === "ar" ? "مبلغ" : "Amt"}</button>
+                        ${c.debt > 0 ? `<button type="button" onclick="convertDebtToInstallments('${esc(c.phone)}',3)" class="rounded bg-purple-600/20 px-2 py-1 text-purple-300">📅 ${lang === "ar" ? "قسط" : "Plan"}</button>` : ""}
+                        <button type="button" onclick="openCustomPay('${esc(c.phone)}','add_debt')" class="rounded bg-amber-600/20 px-2 py-1 text-amber-300">+${lang === "ar" ? "دين" : "Debt"}</button>
+                        <button type="button" onclick="openWaModal('${esc(c.phone)}')" class="rounded bg-teal-600/20 px-2 py-1 text-teal-300">💬</button>
+                        <button type="button" onclick="toggleFreeze('${esc(c.phone)}')" class="rounded bg-rose-600/20 px-2 py-1 text-rose-300">${c.frozen ? "🔓" : "❄️"}</button>
+                        <button type="button" onclick="deleteCustomer('${esc(c.phone)}')" class="rounded px-2 py-1 text-rose-400">🗑️</button>
+                      </td>
+                    </tr>`).join("")}
+                </tbody>
+              </table></div>
+            </div>
+          </div>`;
+      } else if (activeTab === "installments") {
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-wrap justify-between items-center gap-2">
+              <span class="font-bold text-teal-300">🤖 ${lang === "ar" ? "إنشاء خطة أقساط جديدة عبر أمر AI مثل: \"قسط لمحمود 60 على 3\"" : "Create plans via AI command e.g. 'Installment Mahmoud 60 in 3'"}</span>
+              <button type="button" onclick="sendCopilot('قسط لمحمود 60 على 3')" class="rounded-xl bg-emerald-600 px-3 py-1.5 font-bold text-white">+ قسط تجريبي AI</button>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 overflow-x-auto">
+              <h3 class="font-bold text-sm text-teal-300 mb-3">📅 ${lang === "ar" ? "سجل الأقساط وإدارة مخاطر التحصيل" : "Installments & Cashflow Risk"}</h3>
+              <table class="w-full min-w-[580px]">
+                <thead><tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 text-start">${lang === "ar" ? "العميل" : "Customer"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "البيان" : "Title"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "القسط" : "Amount"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "التقدم" : "Progress"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الاستحقاق" : "Due"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "إجراءات AI" : "AI Actions"}</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${data.installments.map((ins) => {
+                    const isOverdue = ins.paidCount < ins.totalCount && ins.nextDueDate <= todayStr();
+                    return `<tr>
+                      <td class="py-2.5 font-bold">${esc(ins.customerName)}</td>
+                      <td class="py-2.5 text-slate-300">${esc(ins.title)}</td>
+                      <td class="py-2.5 font-mono text-emerald-400">${ins.installmentAmount} ${cur}</td>
+                      <td class="py-2.5 font-mono">${ins.paidCount} / ${ins.totalCount} (${ins.totalAmount} ${cur})</td>
+                      <td class="py-2.5 font-mono ${isOverdue ? "text-rose-400 font-bold" : "text-slate-300"}">${esc(ins.nextDueDate)} ${isOverdue ? "⚠️" : ""}</td>
+                      <td class="py-2.5 flex flex-wrap gap-1.5">
+                        ${ins.paidCount < ins.totalCount ? `
+                          <button type="button" onclick="payInstallmentStep('${esc(ins.id)}')" class="rounded bg-emerald-600/20 px-2.5 py-1 text-emerald-300 font-bold">✅ ${lang === "ar" ? "تحصيل" : "Collect"}</button>
+                          <button type="button" onclick="deferInstallmentStep('${esc(ins.id)}')" class="rounded bg-amber-600/20 px-2.5 py-1 text-amber-300">⏳ ${lang === "ar" ? "ترحيل 7أيام" : "Defer 7d"}</button>
+                        ` : `<span class="text-emerald-400 font-bold">✔️ ${lang === "ar" ? "مكتمل" : "Done"}</span>`}
+                        <button type="button" onclick="openWaModal('${esc(ins.customerPhone)}', '${lang === "ar" ? `مرحباً ${esc(ins.customerName)}، تذكير ودي بموعد قسطك (${ins.installmentAmount} ج.م) بتاريخ ${ins.nextDueDate}.` : `Reminder for ${ins.installmentAmount}`}')" class="rounded bg-teal-600/20 px-2 py-1 text-teal-300">💬</button>
+                        <button type="button" onclick="deleteInstallment('${esc(ins.id)}')" class="rounded px-2 py-1 text-rose-400">🗑️</button>
+                      </td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (activeTab === "associations") {
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 overflow-x-auto">
+              <h3 class="font-bold text-sm text-amber-300 mb-3">🤝 ${lang === "ar" ? "الجمعيات ومخاطر السيولة الدورية" : "Associations & Periodic Cashflow Risk"}</h3>
+              <table class="w-full min-w-[560px]">
+                <thead><tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 text-start">${lang === "ar" ? "الجمعية" : "Pool"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "السهم" : "Share"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "إجمالي القبض" : "Payout"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الدور / دوري" : "Turn / Mine"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الموعد" : "Date"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "إجراء AI" : "AI Action"}</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${data.associations.map((g) => {
+                    const isMyTurn = g.status === "active" && g.currentTurn === g.myTurn;
+                    return `<tr>
+                      <td class="py-2.5 font-bold">${esc(g.name)} <span class="text-slate-400 font-normal">(${g.role === "organizer" ? (lang === "ar" ? "مدير" : "Admin") : (lang === "ar" ? "مشترك" : "Member")})</span></td>
+                      <td class="py-2.5 font-mono">${g.shareAmount} ${cur}</td>
+                      <td class="py-2.5 font-mono text-emerald-400 font-bold">${g.shareAmount * g.totalTurns} ${cur}</td>
+                      <td class="py-2.5 font-mono">${g.currentTurn}/${g.totalTurns} — <span class="${isMyTurn ? "text-amber-300 font-bold" : "text-blue-300"}">#${g.myTurn}</span></td>
+                      <td class="py-2.5 font-mono">${esc(g.nextDate)}</td>
+                      <td class="py-2.5 flex gap-1.5">
+                        ${g.status === "active" ? `<button type="button" onclick="advanceAssociationTurn('${esc(g.id)}')" class="rounded ${isMyTurn ? "bg-amber-600 text-white" : "bg-blue-600/20 text-blue-300"} px-2.5 py-1 font-bold">${isMyTurn ? (lang === "ar" ? "💰 قبض دوري" : "Collect") : (lang === "ar" ? "سداد الدور" : "Pay Turn")}</button>` : `<span class="text-emerald-400">✔️</span>`}
+                        <button type="button" onclick="deleteAssociation('${esc(g.id)}')" class="rounded px-2 py-1 text-rose-400">🗑️</button>
+                      </td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (activeTab === "inventory") {
+        const list = data.inventory.filter((i) => (!invSearch || i.name.toLowerCase().includes(invSearch.toLowerCase())) && (invFilter === "all" || invStatus(i) === invFilter));
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3 overflow-x-auto">
+              <div class="no-print flex flex-wrap justify-between items-center gap-2">
+                <div class="flex flex-wrap gap-1">
+                  ${["all", "active", "low", "slow", "expired"].map((f) => `<button type="button" onclick="invFilter='${f}';renderAll()" class="rounded-lg px-2.5 py-1 font-bold ${invFilter === f ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300"}">${f === "all" ? (lang === "ar" ? "الكل" : "All") : f === "low" ? (lang === "ar" ? "نواقص" : "Low") : f === "expired" ? (lang === "ar" ? "صلاحية" : "Expiry") : f === "slow" ? (lang === "ar" ? "راكد" : "Slow") : (lang === "ar" ? "سليم" : "Active")}</button>`).join("")}
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="openScannerModal()" class="rounded-xl border border-teal-500/40 bg-teal-600/20 px-3 py-1.5 font-bold text-teal-300">📷 فاتورة AI</button>
+                  <input value="${esc(invSearch)}" oninput="invSearch=this.value;renderAll()" placeholder="${lang === "ar" ? "بحث..." : "Search..."}" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-white w-32 sm:w-44" />
+                </div>
+              </div>
+              <table class="w-full min-w-[600px]">
+                <thead><tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 text-start">${lang === "ar" ? "الصنف والوحدة" : "Item & Unit"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الكمية" : "Qty"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "شراء / جملة / قطاعي" : "Buy/Wh/Ret"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "المخاطر والتوريد" : "Risk & Delivery"}</th>
+                  <th class="no-print py-2 text-start">${lang === "ar" ? "إجراءات AI" : "AI POS"}</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${list.map((it) => {
+                    const st = invStatus(it);
+                    const badgeCls = st === "expired" ? "bg-rose-500/20 text-rose-300" : (st === "slow" || st === "low") ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300";
+                    return `<tr>
+                      <td class="py-2.5 font-bold">${esc(it.name)} <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-blue-300">${esc(it.unit || "قطعة")}</span> <span class="text-slate-500 font-normal">(${esc(it.expiry)})</span></td>
+                      <td class="py-2.5 font-mono ${it.qty <= 3 ? "text-amber-400 font-bold" : ""}">${it.qty}</td>
+                      <td class="py-2.5 font-mono">${it.buy} / <span class="text-blue-300">${it.wholesale || it.sell}</span> / <span class="text-emerald-400">${it.sell}</span></td>
+                      <td class="py-2.5 space-x-1 space-x-reverse">
+                        <span class="rounded px-2 py-0.5 font-bold ${badgeCls}">${st}</span>
+                        <button type="button" onclick="toggleDeliveryStatus(${it.id})" class="rounded px-2 py-0.5 text-[11px] ${it.deliveryStatus === "pending" ? "bg-amber-500/20 text-amber-300" : "bg-slate-800 text-slate-300"}">${it.deliveryStatus === "pending" ? (lang === "ar" ? "⏳ معلّق" : "Pending") : (lang === "ar" ? "🚚 مُسلّم" : "Delivered")}</button>
+                      </td>
+                      <td class="no-print py-2.5 flex flex-wrap gap-1">
+                        <button type="button" onclick="sellCash(${it.id},1,false,'ai')" class="rounded bg-emerald-600/20 px-2 py-1 text-emerald-300">${lang === "ar" ? "كاش" : "Cash"}</button>
+                        <button type="button" onclick="sellCash(${it.id},1,true,'ai')" class="rounded bg-indigo-600/20 px-2 py-1 text-indigo-300">${lang === "ar" ? "جملة" : "Wh"}</button>
+                        <button type="button" onclick="openPosModal(${it.id})" class="rounded bg-blue-600/20 px-2 py-1 text-blue-300">${lang === "ar" ? "آجل/قسط" : "Credit"}</button>
+                        <button type="button" onclick="sellCost(${it.id})" class="rounded bg-amber-600/20 px-2 py-1 text-amber-300">${lang === "ar" ? "تعادل" : "Cost"}</button>
+                        <button type="button" onclick="deleteItem(${it.id})" class="rounded px-2 py-1 text-rose-400">🗑️</button>
+                      </td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (activeTab === "obligations") {
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="rounded-2xl border border-emerald-500/30 bg-slate-900 p-4">
+                <div class="text-emerald-300 font-bold">🟢 ${lang === "ar" ? "إجمالي ما لك (ليه فلوس)" : "Receivables"}</div>
+                <div class="font-mono text-2xl font-extrabold text-emerald-400 mt-1">${pos.receivables} ${cur}</div>
+                <div class="text-slate-400 mt-1">${lang === "ar" ? `عملاء (${pos.customerDebt}) + أقساط (${pos.pendingInstallments})` : `Clients (${pos.customerDebt}) + Plans (${pos.pendingInstallments})`}</div>
+              </div>
+              <div class="rounded-2xl border border-rose-500/30 bg-slate-900 p-4">
+                <div class="text-rose-300 font-bold">🔴 ${lang === "ar" ? "إجمالي ما عليك (عليه فلوس)" : "Payables"}</div>
+                <div class="font-mono text-2xl font-extrabold text-rose-400 mt-1">${pos.payables} ${cur}</div>
+                <div class="text-slate-400 mt-1">${lang === "ar" ? `موردين/مصروفات (${pos.unpaidObligations}) + جمعيات (${pos.activeAssocOutflow})` : `Bills (${pos.unpaidObligations}) + Pools (${pos.activeAssocOutflow})`}</div>
+              </div>
+              <div class="rounded-2xl border border-teal-500/30 bg-slate-900 p-4">
+                <div class="text-teal-300 font-bold">⚖️ ${lang === "ar" ? "صافي الموقف والتغطية" : "Net & Coverage"}</div>
+                <div class="font-mono text-2xl font-extrabold ${pos.netPosition >= 0 ? "text-teal-400" : "text-amber-400"} mt-1">${pos.netPosition} ${cur}</div>
+                <div class="text-slate-400 mt-1">${lang === "ar" ? `نسبة التغطية: ${pos.coverageRatio}%` : `Coverage: ${pos.coverageRatio}%`}</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 overflow-x-auto">
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <h3 class="font-bold text-sm text-rose-300">📋 ${lang === "ar" ? "الالتزامات والمصروفات المستحقة عليك" : "Payables & Expenses"}</h3>
+                <button type="button" onclick="sendCopilot('سجل مصروف كهرباء 150')" class="rounded-xl bg-rose-600/20 border border-rose-500/40 px-3 py-1.5 font-bold text-rose-300">+ أمر التزام AI</button>
+              </div>
+              <table class="w-full min-w-[540px]">
+                <thead><tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 text-start">${lang === "ar" ? "الجهة" : "Party"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "النوع" : "Type"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "البيان" : "Title"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "المبلغ" : "Amount"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "الاستحقاق" : "Due"}</th>
+                  <th class="py-2 text-start">${lang === "ar" ? "إجراء" : "Action"}</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${data.obligations.map((o) => `
+                    <tr>
+                      <td class="py-2.5 font-bold">${esc(o.party)}</td>
+                      <td class="py-2.5">${o.category === "supplier" ? (lang === "ar" ? "🏭 مورد" : "Supplier") : (lang === "ar" ? "🧾 مصروف" : "Expense")}</td>
+                      <td class="py-2.5 text-slate-300">${esc(o.title)}</td>
+                      <td class="py-2.5 font-mono text-rose-400 font-bold">${o.amount} ${cur}</td>
+                      <td class="py-2.5 font-mono">${esc(o.dueDate)}</td>
+                      <td class="py-2.5 flex gap-1.5">
+                        <button type="button" onclick="toggleObligationPaid('${esc(o.id)}')" class="rounded px-2.5 py-1 font-bold ${o.paid ? "bg-emerald-600/20 text-emerald-300" : "bg-amber-600/20 text-amber-300"}">${o.paid ? (lang === "ar" ? "✔️ مدفوع" : "Paid") : (lang === "ar" ? "سداد AI" : "Pay AI")}</button>
+                        <button type="button" onclick="deleteObligation('${esc(o.id)}')" class="rounded px-2 py-1 text-rose-400">🗑️</button>
+                      </td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (activeTab === "accounting") {
+        const stressedDebt = Math.round(totalDebt * (1 - delayStressPct / 100) * 10) / 10;
+        const f10 = Math.round(Math.max(data.realizedProfit, expProfit * 0.35) * seasonMult * (1 - delayStressPct / 200) * 10) / 10;
+        const redDebt = data.customers.filter((c) => c.status === "red").reduce((s, c) => s + c.debt, 0);
+        const yellowDebt = data.customers.filter((c) => c.status === "yellow").reduce((s, c) => s + c.debt, 0);
+        const greenDebt = data.customers.filter((c) => c.status === "green").reduce((s, c) => s + c.debt, 0);
+        const maxBar = Math.max(1, totalDebt);
+
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p class="text-slate-400">${lang === "ar" ? "الأرباح المحققة" : "Realized Profit"}</p><p class="font-mono text-2xl font-bold text-emerald-400 mt-1">${data.realizedProfit.toFixed(1)} ${cur}</p></div>
+              <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p class="text-slate-400">${lang === "ar" ? "الأرباح المتوقعة من المخزون" : "Expected Stock Profit"}</p><p class="font-mono text-2xl font-bold text-blue-400 mt-1">${expProfit.toFixed(1)} ${cur}</p></div>
+              <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p class="text-slate-400">${lang === "ar" ? "صافي الموقف المالي" : "Net Position"}</p><p class="font-mono text-2xl font-bold ${pos.netPosition >= 0 ? "text-teal-400" : "text-rose-400"} mt-1">${pos.netPosition.toFixed(1)} ${cur}</p></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+                <h3 class="font-bold text-slate-200">📊 ${lang === "ar" ? "توزيع مخاطر الديون" : "Debt Risk Breakdown"}</h3>
+                <div class="space-y-2">
+                  <div>
+                    <div class="flex justify-between mb-1"><span>🔴 ${lang === "ar" ? "خطر عالي" : "High Risk"}</span><span class="font-mono">${redDebt} ${cur}</span></div>
+                    <div class="h-2.5 w-full rounded-full bg-slate-800"><div class="h-2.5 rounded-full bg-rose-500" style="width:${Math.round((redDebt/maxBar)*100)}%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between mb-1"><span>🟡 ${lang === "ar" ? "تحذير" : "Warning"}</span><span class="font-mono">${yellowDebt} ${cur}</span></div>
+                    <div class="h-2.5 w-full rounded-full bg-slate-800"><div class="h-2.5 rounded-full bg-amber-500" style="width:${Math.round((yellowDebt/maxBar)*100)}%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between mb-1"><span>🟢 ${lang === "ar" ? "ملتزم" : "Healthy"}</span><span class="font-mono">${greenDebt} ${cur}</span></div>
+                    <div class="h-2.5 w-full rounded-full bg-slate-800"><div class="h-2.5 rounded-full bg-emerald-500" style="width:${Math.round((greenDebt/maxBar)*100)}%"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+                <div class="flex justify-between items-center gap-2">
+                  <h3 class="font-bold text-teal-300">🧪 ${lang === "ar" ? "اختبار إجهاد المخاطر والمواسم (Stress Test)" : "Stress & Season Simulator"}</h3>
+                  <select onchange="seasonMult=Number(this.value);renderAll()" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1">
+                    <option value="1" ${seasonMult===1?"selected":""}>عادي (1.0x)</option>
+                    <option value="1.5" ${seasonMult===1.5?"selected":""}>ذروة (1.5x)</option>
+                    <option value="0.7" ${seasonMult===0.7?"selected":""}>ركود (0.7x)</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex justify-between text-slate-400 mb-1"><span>${lang === "ar" ? "ضغط تأخر السداد:" : "Delay Stress:"}</span><strong class="font-mono text-amber-300">${delayStressPct}%</strong></div>
+                  <input type="range" min="0" max="80" step="10" value="${delayStressPct}" oninput="delayStressPct=Number(this.value);renderAll()" class="w-full accent-emerald-500" />
+                </div>
+                <div class="grid grid-cols-3 gap-2 font-mono pt-1">
+                  <div class="rounded-xl bg-slate-950 p-2.5">10d: <strong class="text-emerald-400">${f10}</strong></div>
+                  <div class="rounded-xl bg-slate-950 p-2.5">30d: <strong class="text-blue-400">${(f10*3).toFixed(1)}</strong></div>
+                  <div class="rounded-xl bg-slate-950 p-2.5">تحصيل: <strong class="text-amber-400">${stressedDebt}</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2">
+              <div class="flex justify-between items-center">
+                <h3 class="font-bold">🧾 ${lang === "ar" ? "سجل التدقيق وتحليل النظم (Audit Trail & Pipeline)" : "System Audit Trail"}</h3>
+                <span class="text-[11px] text-teal-300 font-mono">AI Actions: ${sys.aiSharePct}%</span>
+              </div>
+              ${data.transactions.map((tx) => `
+                <div class="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <span>[${esc(tx.timestamp)}] ${tx.actor === "ai" ? "🤖 [AI] " : "👤 "}${esc(tx.title)}</span>
+                    ${tx.stage ? `<div class="text-[10px] text-indigo-300 font-mono mt-0.5">${esc(tx.stage)}</div>` : ""}
+                  </div>
+                  <strong class="font-mono text-emerald-400">${tx.amount} ${cur}</strong>
+                </div>`).join("")}
+            </div>
+          </div>`;
+      } else if (activeTab === "advisor") {
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2">
+                <div class="flex justify-between items-center mb-2">
+                  <h3 class="font-bold text-sm">${lang === "ar" ? "مستشار المخاطر والفرص للبضاعة" : "Stock Risk & Opportunity Advisor"}</h3>
+                  <button type="button" onclick="openMarketingModal()" class="rounded-lg bg-purple-600/20 border border-purple-500/40 px-2.5 py-1 text-purple-300 font-bold">📣 ${lang === "ar" ? "عرض AI" : "AI Ad"}</button>
+                </div>
+                ${data.inventory.map((i) => {
+                  const st = invStatus(i);
+                  const rec = st === "expired" ? (lang === "ar" ? "مخاطر صلاحية — تصفية فورية" : "Expiry risk — liquidate")
+                    : st === "low" ? (lang === "ar" ? "مخاطر نفاد — إعادة توريد عاجلة" : "Stockout risk — reorder")
+                    : st === "slow" ? (lang === "ar" ? "مخاطر ركود — عرض ترويجي" : "Slow risk — bundle promo")
+                    : (lang === "ar" ? "مخاطر منخفضة — دوران صحي" : "Low risk — healthy");
+                  return `<div class="rounded-xl border border-slate-800 bg-slate-950 p-3 flex justify-between items-center"><div><strong>${esc(i.name)}</strong> <span class="text-slate-400">(${lang === "ar" ? "مبيعات:" : "Sold:"} ${i.salesCount})</span><div class="text-teal-300 mt-0.5">💡 ${rec}</div></div><span class="font-mono text-slate-300">${i.qty} ${esc(i.unit || "")}</span></div>`;
+                }).join("")}
+              </div>
+              <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+                <div class="flex justify-between items-center">
+                  <h3 class="font-bold text-sm">${lang === "ar" ? "إشارات الطلب المفقود (عبر أمر AI)" : "Missed Demand Signals (AI)"}</h3>
+                  <button type="button" onclick="sendCopilot('طلب قهوة بن فاتح')" class="rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white">+ أمر طلب AI</button>
+                </div>
+                ${data.requests.map((r, idx) => `<div class="flex justify-between items-center rounded-xl border border-slate-800 bg-slate-950 px-3 py-2"><span>${esc(r.name)}</span><div class="flex items-center gap-2"><span class="font-mono text-blue-300">×${r.count}</span><button type="button" onclick="deleteReq(${idx})" class="text-rose-400">🗑️</button></div></div>`).join("")}
+              </div>
+            </div>
+          </div>`;
+      } else {
+        body.innerHTML = `
+          <div class="space-y-4 text-xs">
+            ${banner}
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+              <h3 class="text-base font-bold">${lang === "ar" ? "حوكمة النظم والخصوصية (Offline-First)" : "Systems Governance & Privacy"}</h3>
+              <p class="text-slate-400">${lang === "ar" ? "تعمل البيانات محلياً مع قفل PIN، قفل تلقائي عند الخمول، إخفاء أرقام الهواتف، وتصدير شامل للبيانات وسجل التدقيق." : "Offline-First storage with PIN lock, idle auto-lock, phone masking, and full export."}</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="maskPhones=!maskPhones;renderAll()" class="rounded-xl bg-emerald-600 px-4 py-2.5 font-bold text-white">${maskPhones ? (lang === "ar" ? "إلغاء إخفاء الهواتف" : "Unmask") : (lang === "ar" ? "تفعيل إخفاء الهواتف" : "Mask Phones")}</button>
+                <button type="button" onclick="exportJson()" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 font-bold text-teal-300">⬇️ ${lang === "ar" ? "نسخة احتياطية JSON" : "Backup JSON"}</button>
+                <button type="button" onclick="exportCsv()" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 font-bold text-blue-300">📑 ${lang === "ar" ? "تقرير CSV" : "Export CSV"}</button>
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+  </script>
+</body>
+</html>
